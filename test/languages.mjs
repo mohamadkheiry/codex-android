@@ -27,6 +27,8 @@ const shot = (id) =>
   p.screenshot({
     path: join(out, "android-" + id + ".png"),
     animations: "disabled",
+    mask: [p.locator("#cslink-address, #cslink-qr, #cslink-pin, .studio-pair-modal video")],
+    maskColor: "#697385",
   });
 const errors = [];
 p.setDefaultTimeout(45000);

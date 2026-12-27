@@ -14,3 +14,9 @@ Invitations expire in two minutes. A confirmed connection lasts up to 30 minutes
 This feature shares a single Studio chat. It does not transfer account credentials, import full history or allow direct guest access to files or a shell. Use normal sign-in for independent sessions. The official Codex client and the Studio web page cannot join these links.
 
 If linking fails, check whether you chose the right mode. For Internet links check both devices can reach the same configured TCP port. For local links check network adapter, guest-network isolation, VPN and private firewall settings. Leave router port forwarding off.
+
+## Publishing source safely
+
+Use `python3 tools/check_public.py` from the Android repository root after staging changes, or add `--head` to check a commit. Run the synthetic tests with `python3 tools/test_check_public.py`. The checker reads Git objects locally and reports categories without printing matched values. It rejects common credential formats, private deployment settings, complete Studio invitations and unreviewed media. Review new images manually before updating the artwork list. These checks cover common mistakes and cannot recognize every secret.
+
+Keep real hosts and signing material outside the checkout. Clear `STUDIO_RELAY_HOST` and `STUDIO_RELAY_PORT` when producing public packages. A private build for a specific relay **contains its network address**. Keep those binaries private. Use synthetic data for reports and remove QR codes, PINs, network addresses, chat text and logs before sharing anything. Never submit an actual invitation in a pull request, including in an earlier commit.
