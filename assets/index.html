@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#171717" />
     <meta
@@ -18,7 +18,12 @@
   <body>
     <header>
       <button id="menu" aria-label="Chat history" data-icon="panel"></button>
-      <strong id="title" dir="auto">Codex Studio</strong>
+      <div id="heading">
+        <strong id="title" dir="auto">Codex Studio</strong>
+        <small id="projectCaption" hidden>
+          <i data-icon="folder"></i><bdi></bdi>
+        </small>
+      </div>
       <button id="account">Starting…</button>
       <button id="new" data-icon="new" aria-label="New chat"></button>
     </header>
@@ -30,11 +35,14 @@
         </svg>
         <h1>What should we build?</h1>
         <p id="subtitle">
-          Write code, review files and save your work directly on your phone.
+          Open a project, review edits and run commands on your phone.
         </p>
-        <button id="workspace" class="muted">
-          <i data-icon="phone"></i> On this device <i data-icon="down"></i>
+        <button id="workspace">
+          <i data-icon="folder"></i><bdi>Open project</bdi><i data-icon="down"></i>
         </button>
+        <small id="projectHint" hidden>
+          Codex can read files in this folder. You approve each edit and command.
+        </small>
       </section>
       <div id="log" role="log" aria-label="Messages" hidden></div>
       <div id="busy" hidden><span class="pulse"></span>Working…</div>
@@ -87,7 +95,7 @@
           <button
             data-icon="shield"
             id="access"
-            aria-label="File permissions"
+            aria-label="Project and permissions"
           ></button>
           <button id="model" disabled>
             <span>Codex</span><i data-icon="down"></i>
@@ -105,6 +113,23 @@
         <strong></strong><button aria-label="Close" data-icon="close"></button>
       </div>
       <div id="content"></div>
+    </dialog>
+    <dialog id="review" aria-labelledby="reviewTitle" aria-describedby="reviewInfo">
+      <div class="handle"></div>
+      <div class="review-header">
+        <strong id="reviewTitle"></strong>
+        <button id="dismissReview" aria-label="Decline and close" data-icon="close"></button>
+      </div>
+      <section id="reviewBody" tabindex="0">
+        <div class="review-project"><i data-icon="folder"></i><bdi></bdi></div>
+        <div id="reviewPath" dir="ltr"></div>
+        <pre id="preview" dir="ltr"></pre>
+        <p id="reviewInfo"></p>
+      </section>
+      <div id="reviewActions">
+        <button id="reject">Decline</button>
+        <button id="approve"></button>
+      </div>
     </dialog>
   </body>
 </html>

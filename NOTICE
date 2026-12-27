@@ -10,3 +10,7 @@ The packaged runtime uses Codex 0.180.0 and OpenSSL 4.1.1 from Termux.
 OpenSSL is copyright The OpenSSL Project Authors and contributors.
 Codex and OpenSSL are distributed under the Apache License, Version 2.0.
 Package origins and checksums are recorded in native.lock.json.
+
+The offline script worker embeds the MicroPython WebAssembly PyScript port,
+@micropython/micropython-webassembly-pyscript 1.29.0-6 from the MicroPython project.
+Copyright (c) 2013-2026 Damien P. George. See MICROPYTHON-LICENSE.txt.

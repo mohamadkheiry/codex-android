@@ -1,7 +1,7 @@
 """Build a signed APK with Android SDK command line tools and the pinned Codex CLI."""
 
 from pathlib import Path
-import argparse, os, shutil, subprocess, hashlib, tarfile, zipfile, sys, json
+import argparse, os, shutil, subprocess, hashlib, tarfile, zipfile, sys, json, base64
 from urllib.request import urlopen
 
 root = Path(__file__).resolve().parent
@@ -97,6 +97,37 @@ def native(arch):
         yield lib, "lib/" + abi + "/" + lib.name
 
 
+def script_runtime():
+    # Pin the official MIT-licensed WebAssembly distribution. No download on the phone.
+    archive = root / "build" / "downloads" / "micropython.tgz"
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    if not archive.exists():
+        url = ("https://registry.npmjs.org/@micropython/micropython-webassembly-pyscript/"
+               "-/micropython-webassembly-pyscript-1.29.0-6.tgz")
+        with urlopen(url, timeout=120) as src:
+            data = src.read()
+    else:
+        data = archive.read_bytes()
+    if hashlib.sha256(data).hexdigest() != "416fd43c3ff9c60c871e520cda90e725ad866339b5f59668ef79388330454444":
+        sys.exit("Unexpected MicroPython checksum")
+    if not archive.exists():
+        archive.write_bytes(data)
+    with tarfile.open(archive, "r:gz") as tgz:
+        module = tgz.extractfile("package/micropython.mjs").read()
+        wasm = tgz.extractfile("package/micropython.wasm").read()
+    # A classic worker can run from a blob on an opaque data page in Android WebView.
+    module = (module.replace(b"export default _createMicroPythonModule;", b"")
+              .replace(b"export async function", b"async function")
+              .replace(b"import.meta.url", b"self.location.href"))
+    worker = (root / "runtime" / "worker.js").read_bytes()
+    worker = module + b"\n" + worker.replace(b"__MP_WASM__", base64.b64encode(wasm))
+    html = (root / "runtime" / "runner.html").read_bytes()
+    result = html.replace(b"__WORKER__", base64.b64encode(worker))
+    (stage / "runner.html").write_bytes(result)
+    return result
+
+
+runtime = script_runtime()
 manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
 if opt.fixture:
     manifest = manifest.replace(
@@ -147,7 +178,8 @@ with zipfile.ZipFile(
     stage / "unsigned.apk", "a", compression=zipfile.ZIP_DEFLATED, compresslevel=1
 ) as apk:
     apk.write(stage / "classes.dex", "classes.dex")
-    for doc in ("LICENSE", "NOTICE"):
+    apk.writestr("assets/runner.html", runtime)
+    for doc in ("LICENSE", "NOTICE", "MICROPYTHON-LICENSE.txt"):
         apk.write(doc, "assets/" + doc)
     for arch in packages if opt.arch == "universal" else [opt.arch]:
         for entry in native(arch):

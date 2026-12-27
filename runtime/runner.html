@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: data:; worker-src blob:; connect-src data:; base-uri 'none'; form-action 'none'">
+<script>
+"use strict";
+// Loaded as an opaque data page in its own WebView. No native bridge, storage or network.
+window.result = null;
+const decode = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+let task, url;
+function finish(text) {
+  if (result !== null) return;
+  window.result = String(text).slice(0, 49152);
+  if (task) task.terminate();
+  if (url) URL.revokeObjectURL(url);
+}
+try {
+  const blob = new Blob([decode("__WORKER__")], { type: "text/javascript" });
+  url = URL.createObjectURL(blob);
+  task = new Worker(url);
+  task.onerror = () => finish("Exit code: 1\nScript worker failed. Update Android System WebView.");
+  task.onmessage = e => {
+    if (typeof e.data === "string") finish(e.data);
+  };
+  task.postMessage(JSON.parse(new TextDecoder().decode(decode("__INPUT__"))));
+  setTimeout(() => finish("Exit code: 124\nScript timed out."), 15000);
+} catch (_) {
+  finish("Exit code: 1\nFailed to initialize the script worker.");
+}
+</script>

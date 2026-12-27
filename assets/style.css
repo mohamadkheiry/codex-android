@@ -20,6 +20,9 @@
 * {
   box-sizing: border-box;
 }
+html {
+  -webkit-text-size-adjust: 100%;
+}
 [hidden] {
   display: none !important;
 }
@@ -46,6 +49,11 @@ textarea {
   border: 0;
   outline: 0;
   min-width: 0;
+}
+button,
+summary,
+input {
+  -webkit-tap-highlight-color: transparent;
 }
 button {
   display: flex;
@@ -102,11 +110,35 @@ header {
   gap: 1px;
   flex-shrink: 0;
 }
-#title {
+#heading {
   min-width: 0;
   flex: 1;
+}
+#title {
+  display: block;
   font-size: 16px;
   font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#projectCaption,
+.review-project,
+.project-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--soft);
+}
+#projectCaption {
+  font-size: 12px;
+}
+#projectCaption svg {
+  width: 14px;
+  height: 14px;
+}
+#projectCaption bdi,
+#workspace bdi {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,11 +180,31 @@ h1 {
   color: var(--soft);
 }
 #workspace {
+  max-width: calc(100% - 32px);
+  margin-top: 12px;
   font-size: 15px;
-  gap: 5px;
+  gap: 9px;
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+  padding: 0 16px;
+  background-color: var(--sheet);
+}
+#workspace:active {
+  background-color: var(--hover);
 }
 #workspace svg {
-  width: 16px;
+  width: 18px;
+}
+#workspace i:last-child {
+  color: var(--soft);
+}
+#projectHint {
+  color: var(--soft);
+  font-size: 13px;
+  margin: 12px 24px 0;
+  max-width: 20rem;
+  text-align: center;
+  text-wrap: balance;
 }
 #suggestions {
   display: flex;
@@ -397,7 +449,10 @@ dialog::backdrop {
   height: 4px;
   background: #555;
 }
-.sheet-header {
+.sheet-header,
+.review-header {
+  display: flex;
+  align-items: center;
   padding: 0 0 2px 12px;
   justify-content: space-between;
   font-size: 18px;
@@ -427,6 +482,138 @@ dialog::backdrop {
   line-height: 1.55;
   color: #ccc;
   margin: 10px 12px 18px;
+}
+.project-name {
+  margin: 8px 0;
+  padding: 12px;
+  gap: 10px;
+  color: var(--brand);
+  background: #94caff0e;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+/* Keep both actions in reach when the keyboard or a wide diff reduces space. */
+#review[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  overflow: hidden;
+}
+#reviewBody {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+}
+#reviewBody:focus-visible {
+  outline: 1px solid var(--brand);
+  outline-offset: -1px;
+}
+.review-project,
+#reviewInfo {
+  font-size: 14px;
+  color: #bfbfbf;
+  margin: 0 4px 8px;
+}
+.review-project svg {
+  width: 17px;
+}
+#reviewPath {
+  font: 500 14px/1.5 monospace;
+  margin: 8px 4px;
+  white-space: pre-wrap;
+}
+#preview,
+.activity pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 13px/1.6 monospace;
+  background: var(--page);
+  border-radius: 14px;
+  tab-size: 2;
+  margin: 10px 0;
+  padding: 12px;
+}
+#preview span {
+  display: block;
+  margin-inline: -12px;
+  padding-inline: 12px;
+}
+.context,
+.location {
+  color: var(--soft);
+}
+.location {
+  font-size: 12px;
+  padding-bottom: 6px;
+}
+.added {
+  background: #153224;
+  color: #aff2ca;
+}
+.removed {
+  background: #3a2226;
+  color: #ffc2bf;
+}
+#reviewActions {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 10px;
+  padding: 10px 6px 0;
+}
+#reviewActions button {
+  font-weight: 500;
+  border-radius: 24px;
+  padding: 0 8px;
+  border: 1px solid #525252;
+}
+#approve {
+  color: #141414;
+  background: #f4f4f4;
+}
+#approve:active {
+  background: #ccc;
+}
+.activity {
+  color: #bdbdbd;
+  font-size: 14px;
+}
+.activity summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+.activity summary:active {
+  color: var(--text);
+}
+.activity summary::-webkit-details-marker {
+  display: none;
+}
+.activity svg {
+  width: 16px;
+  height: 16px;
+}
+.activity[open] svg:last-child {
+  transform: rotate(180deg);
+}
+.activity.ok svg:first-child {
+  color: #83dcb1;
+}
+.activity.error {
+  color: #ffb1a7;
+}
+.activity pre {
+  color: var(--text);
+  background: var(--sheet);
+  max-height: 40dvh;
+  overscroll-behavior: contain;
+  margin-top: 0;
+  user-select: text;
 }
 #content .primary {
   justify-content: center;
@@ -541,8 +728,11 @@ dialog::backdrop {
     font-size: 21px;
     margin: 0;
   }
-  #workspace {
+  #projectHint {
     display: none;
+  }
+  #workspace {
+    margin-top: 6px;
   }
   #status {
     height: 24px;
@@ -557,6 +747,16 @@ dialog::backdrop {
   }
 }
 @media (max-height: 440px) {
+  #welcome .logo {
+    display: none;
+  }
+  #review[open] {
+    max-height: 100dvh;
+    padding-block: 4px 8px;
+  }
+  #review .handle {
+    display: none;
+  }
   #input {
     min-height: 44px;
   }
@@ -570,6 +770,9 @@ dialog::backdrop {
 @media (hover: hover) and (pointer: fine) {
   button:hover:not(:disabled) {
     background: var(--hover);
+  }
+  #approve:hover {
+    background: #ddd;
   }
 }
 @media (prefers-reduced-motion: reduce) {

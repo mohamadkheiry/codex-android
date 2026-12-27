@@ -1,6 +1,9 @@
 package dev.codexstudio.android;
 
 import android.os.Build;
+import android.net.Uri;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -10,7 +13,14 @@ import org.json.*;
 
 final class Engine implements Closeable {
   private final Studio ui;
-  private final File home, project;
+  private final File home, plain;
+  private File project;
+  private volatile ProjectTree tree;
+  private final SharedPreferences preferences;
+  private final ProjectTools tools;
+  private final ExecutorService toolWorker = Executors.newSingleThreadExecutor();
+  private static final int ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION
+      | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
   private final boolean fixture;
   private final Map<Integer, CompletableFuture<JSONObject>> requests = new ConcurrentHashMap<>();
   private final Set<String> known = ConcurrentHashMap.newKeySet();
@@ -20,13 +30,72 @@ final class Engine implements Closeable {
   private java.lang.Process process;
   private BufferedWriter writer;
   private volatile String selected = "", turn = "", login = "";
-  private volatile boolean closed, busy, ready;
+  private volatile boolean closed, busy, ready, connected, stopping;
   private int seq;
   Engine(Studio ui) {
     this.ui = ui;
     home = new File(ui.getFilesDir(), "codex");
-    project = new File(ui.getFilesDir(), "workspace");
+    plain = project = new File(ui.getFilesDir(), "workspace");
+    preferences = ui.getSharedPreferences("project", 0);
+    tools = new ProjectTools(ui);
     fixture = ui.getPackageName().endsWith(".fixture");
+  }
+
+  boolean canSwitch() {
+    return !busy && !closed && ready && connected;
+  }
+  private void release(Uri uri) {
+    try {
+      ui.getContentResolver().releasePersistableUriPermission(uri, ACCESS);
+    } catch (SecurityException ignored) {
+    }
+  }
+  private void switchTo(ProjectTree next) throws IOException {
+    File dir = plain;
+    if (next != null) {
+      String scope = UUID.nameUUIDFromBytes(next.uri.toString().getBytes(StandardCharsets.UTF_8)).toString();
+      dir = new File(ui.getFilesDir(), "projects/" + scope);
+      if (!dir.isDirectory() && !dir.mkdirs())
+        throw new IOException("Cannot open a private chat directory for this project.");
+    }
+    ProjectTree previous = tree;
+    boolean changed = !dir.equals(project);
+    project = dir;
+    tree = next;
+    if (changed) {
+      selected = "";
+      known.clear();
+      loaded.clear();
+      if (previous != null) release(previous.uri);
+    }
+    ui.emit("project", obj("name", next == null ? "" : next.name, "changed", changed));
+  }
+  void selectTree(Uri uri, int flags) {
+    queue(() -> {
+      if (!canSwitch()) return;
+      if ((flags & ACCESS) != ACCESS || !android.provider.DocumentsContract.isTreeUri(uri))
+        throw new IOException("Choose a folder with read and write access.");
+      ProjectTree next = new ProjectTree(ui.getContentResolver(), uri);
+      boolean persisted = false;
+      try {
+        ui.getContentResolver().takePersistableUriPermission(uri, ACCESS);
+        persisted = true;
+      } catch (SecurityException ignored) {
+      }
+      try {
+        switchTo(next);
+      } catch (IOException e) {
+        if (persisted && (tree == null || !tree.uri.equals(uri))) release(uri);
+        throw e;
+      }
+      preferences.edit().putString("tree", persisted ? uri.toString() : null).apply();
+      if (!persisted) ui.emit("note", "This provider grants temporary access. Select the folder again after restart.");
+      history();
+    });
+  }
+  private void disconnect() throws IOException {
+    preferences.edit().remove("tree").apply();
+    switchTo(null);
   }
 
   static JSONObject obj(Object... pairs) {
@@ -110,7 +179,7 @@ final class Engine implements Closeable {
     new Thread(this::read, "studio-rpc").start();
     call("initialize",
         obj("clientInfo",
-            obj("name", "codex_android_community", "title", "Codex Studio", "version", "0.1.0"),
+            obj("name", "codex_android_community", "title", "Codex Studio", "version", "0.2.0"),
             "capabilities", obj("experimentalApi", true)));
     send(obj("method", "initialized"));
     ready = true;
@@ -149,9 +218,12 @@ final class Engine implements Closeable {
           JSONObject m = new JSONObject(line);
           if (m.has("method")) {
             if (m.has("id")) {
-              // This edition has no general-purpose shell or automatic command approvals.
-              send(obj("id", m.get("id"), "error",
-                  obj("code", -32601, "message", "Not available in Codex Studio for Android.")));
+              if ("item/tool/call".equals(m.optString("method"))) {
+                toolWorker.execute(() -> respondToTool(m));
+              } else {
+                send(obj("id", m.get("id"), "error",
+                    obj("code", -32601, "message", "Not available in Codex Studio for Android.")));
+              }
             } else
               notify(m.optString("method"), m.optJSONObject("params"));
           } else {
@@ -165,10 +237,27 @@ final class Engine implements Closeable {
     } catch (IOException ignored) {
     }
     ready = false;
+    tools.cancel();
     for (CompletableFuture<JSONObject> f : requests.values())
       f.completeExceptionally(new IOException());
     if (!closed)
       ui.emit("offline", "The on-device Codex process stopped. Reopen Studio to reconnect.");
+  }
+  private void respondToTool(JSONObject request) {
+    JSONObject p = request.optJSONObject("params");
+    JSONObject response;
+    ProjectTree active = tree;
+    if (p == null || active == null || !busy || stopping || closed || !connected ||
+        !selected.equals(p.optString("threadId")) || turn.isEmpty() ||
+        !turn.equals(p.optString("turnId"))) {
+      response = ProjectTools.result(false, "No active project turn.");
+    } else {
+      response = tools.invoke(active, p);
+    }
+    try {
+      send(obj("id", request.opt("id"), "result", response));
+    } catch (IOException ignored) {
+    }
   }
   private void notify(String event, JSONObject p) {
     if (p == null || closed)
@@ -202,6 +291,7 @@ final class Engine implements Closeable {
         if (t == null || (!turn.isEmpty() && !turn.equals(t.optString("id"))))
           break;
         busy = false;
+        tools.cancel();
         turn = "";
         JSONObject err = t.optJSONObject("error");
         ui.emit("done",
@@ -215,11 +305,25 @@ final class Engine implements Closeable {
 
   private void refresh() throws Exception {
     JSONObject acc = call("account/read", obj("refreshToken", false)).optJSONObject("account");
+    connected = fixture || acc != null;
     ui.emit("account",
         fixture
             ? "Local test"
             : (acc == null ? ""
                            : ("chatgpt".equals(acc.optString("type")) ? "ChatGPT" : "API key")));
+    String saved = preferences.getString("tree", null);
+    if (connected && tree == null && saved != null) {
+      try {
+        switchTo(new ProjectTree(ui.getContentResolver(), Uri.parse(saved)));
+      } catch (Exception e) {
+        preferences.edit().remove("tree").apply();
+        release(Uri.parse(saved));
+        ui.emit("note", "Folder permission expired. Choose the project again.");
+      }
+    } else if (!connected && (tree != null || saved != null)) {
+      if (tree == null && saved != null) release(Uri.parse(saved));
+      disconnect();
+    }
     JSONArray data = call("model/list", obj()).getJSONArray("data");
     JSONArray choices = new JSONArray();
     models.clear();
@@ -307,6 +411,7 @@ final class Engine implements Closeable {
   private void submit(JSONObject p) throws Exception {
     if (busy)
       return;
+    if (!connected) throw new IOException("Sign in to use Codex.");
     JSONObject model = models.get(p.optString("model"));
     if (model == null)
       throw new IOException("Select a model first.");
@@ -317,8 +422,11 @@ final class Engine implements Closeable {
     JSONObject start = obj("cwd", project.toString(), "model", model.getString("id"),
         "approvalPolicy", "never", "sandbox", "read-only", "environments", new JSONArray(),
         "developerInstructions",
-        "You are running on Android. There is no shell or file system tool. Work with the source text the user supplies. For edits respond with complete files in fenced code blocks the user can export. Never claim to run commands or edit files.");
+        tree != null ? ProjectTools.INSTRUCTIONS :
+        "You are running on Android without a selected folder. Work with text the user supplies, or suggest choosing a project folder for edits and commands. Never claim to run commands or edit files.");
     if (id.isEmpty()) {
+      if (tree != null)
+        start.put("dynamicTools", ProjectTools.specs());
       id = call("thread/start", start).getJSONObject("thread").getString("id");
       known.add(id);
       loaded.add(id);
@@ -338,6 +446,8 @@ final class Engine implements Closeable {
     }
     selected = id;
     turn = "";
+    stopping = false;
+    tools.startTurn();
     busy = true;
     JSONObject params = obj("threadId", id, "model", model.getString("id"), "environments",
         new JSONArray(), "input",
@@ -382,8 +492,18 @@ final class Engine implements Closeable {
     });
   }
   void command(JSONObject msg) {
+    if ("decision".equals(msg.optString("cmd"))) {
+      tools.decide(msg.optString("id"), Boolean.TRUE.equals(msg.opt("allow")));
+      return;
+    }
     queue(() -> {
       switch (msg.getString("cmd")) {
+        case "leaveProject":
+          if (canSwitch()) {
+            disconnect();
+            history();
+          }
+          break;
         case "start":
           start();
           break;
@@ -397,8 +517,11 @@ final class Engine implements Closeable {
           submit(msg);
           break;
         case "stop":
-          if (busy && !turn.isEmpty())
+          if (busy && !turn.isEmpty()) {
+            stopping = true;
+            tools.cancel();
             call("turn/interrupt", obj("threadId", selected, "turnId", turn));
+          }
           break;
         case "login": {
           if (fixture || !login.isEmpty())
@@ -437,6 +560,8 @@ final class Engine implements Closeable {
   }
   public void close() {
     closed = true;
+    tools.cancel();
+    toolWorker.shutdownNow();
     if (process != null)
       process.destroy();
     worker.shutdownNow();

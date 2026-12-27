@@ -15,7 +15,8 @@ const paths = {
   down: "M6 9l6 6 6-6",
   stop: "M6 6h12v12H6z",
   shield: "M12 2c3 2 5 3 9 4v5c0 5-4 9-9 11-5-2-9-6-9-11V6c4-1 6-2 9-4z",
-  phone: "M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2M11 18h2",
+  folder: "M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7Zm0 2h20",
+  terminal: "m4 6 6 6-6 6m9 0h7",
   code: "m7 6-6 6 6 6m10-12 6 6-6 6M14 4l-4 16",
   file: "M14 2H5v20h14V7l-5-5v5h5M9 12h6m-6 4h4",
   bug: "M7 10a5 5 0 0 1 10 0v5a5 5 0 0 1-10 0zM9 5 6 2m9 3 3-3M7 10 3 7m14 3 4-3M7 14H2m15 0h5M7 17l-4 3m14-3 4 3",
@@ -41,11 +42,14 @@ document
 const post = (cmd, opts = {}) =>
   StudioHost.post(JSON.stringify({ cmd, ...opts }));
 const dialog = $("#sheet"),
+  review = $("#review"),
   content = $("#content"),
   input = $("#input"),
   log = $("#log");
 let connected = false,
   account = "",
+  project = "",
+  pendingReview = null,
   fixture = false,
   models = [],
   active,
@@ -77,6 +81,10 @@ dialog.addEventListener("click", (e) => {
     closeSheet();
 });
 window.backAction = () => {
+  if (review.open) {
+    decide(false);
+    return true;
+  }
   if (dialog.open) {
     closeSheet();
     return true;
@@ -139,16 +147,40 @@ function sign() {
     });
   }
   help(
-    "Independent Android client · 0.1.0\nCodex CLI 0.180.0 runs on this device. Model requests require internet.",
+    "Independent Android client · 0.2.0\nCodex CLI 0.180.0 runs on this device. Model requests require internet.",
   );
 }
+function chooseProject() {
+  if (working || pendingReview) return;
+  closeSheet();
+  post("chooseProject");
+}
 function info() {
-  sheet("On this device");
+  if (working || pendingReview) return;
+  sheet("Project and permissions");
+  if (project) {
+    const label = create("div", "project-name");
+    label.append(icon("folder"), create("bdi", "", project));
+    content.append(label);
+  }
+  item(project ? "Change folder" : "Open project", chooseProject, "folder").id =
+    "chooseProject";
+  if (project)
+    item(
+      "Disconnect folder",
+      () => {
+        if (working || pendingReview) return;
+        closeSheet();
+        post("leaveProject");
+      },
+      "close",
+    ).id = "leaveProject";
+  content.append(create("h3", "", "Folder access"));
   help(
-    "The CLI runs on this phone. Model requests use your signed-in account. Local chats stay in the app’s private storage.",
+    "Codex can read files in the selected folder and send their contents to the model. You review each edit before it is saved to your project.",
   );
   help(
-    "Attach a UTF-8 source file up to 120 KB using +. It is sent with your next message. Use Save on a code block to choose an output file. Studio can't run shell commands or change other files on your phone.",
+    "Approved commands run on a temporary copy with Android tools. No Termux setup is needed. Chats stay on this device and don’t sync with desktop.",
   );
   item(
     "Attach a text file",
@@ -158,7 +190,126 @@ function info() {
     },
     "plus",
   );
+  help("Attach a UTF-8 file up to 120 KB to your next message. Tap Save on a code block to export it.");
 }
+function activity({ title, detail, status }) {
+  const main = $("main");
+  const follow = main.scrollHeight - main.scrollTop - main.clientHeight < 140;
+  const last = log.lastElementChild;
+  const trace =
+    last?.matches("details.running") && last.dataset.title === title
+      ? last
+      : create("details");
+  trace.className = "activity " + status;
+  trace.dataset.title = title;
+  const summary = create("summary");
+  summary.append(
+    icon(status === "ok" ? "check" : status === "error" ? "close" : "terminal"),
+    create("bdi", "", title),
+    icon("down"),
+  );
+  trace.replaceChildren(summary, create("pre", "", detail || "Working…"));
+  if (!trace.isConnected) log.append(trace);
+  if (follow) down();
+}
+
+// Bound diff work even on generated files with thousands of changed lines.
+// The common prefix/suffix are omitted except for two lines of context.
+function showDiff(pre, before, after) {
+  const lines = (text) => text?.match(/[^\n]*\n|[^\n]+$/g) || [];
+  const old = lines(before), next = lines(after);
+  let start = 0, end = old.length, stop = next.length;
+  while (start < end && start < stop && old[start] === next[start]) start++;
+  while (end > start && stop > start && old[end - 1] === next[stop - 1]) {
+    end--;
+    stop--;
+  }
+  const from = Math.max(0, start - 2);
+  const block = (cls, mark, rows) => {
+    if (!rows.length) return;
+    const text = rows.map((row) => mark + " " + row).join("");
+    pre.append(create("span", cls, text));
+    if (!text.endsWith("\n"))
+      pre.append(create("span", "context", "  No newline at end of file"));
+  };
+  if (!old.length && !next.length) {
+    pre.textContent = "Empty file";
+    return;
+  }
+  pre.append(create("span", "location", "Line " + (from + 1)));
+  block("context", " ", old.slice(from, start));
+  block("removed", "−", old.slice(start, end));
+  block("added", "+", next.slice(start, stop));
+  block("context", " ", next.slice(stop, stop + 2));
+}
+
+const reviewed = new Set();
+function closeReview() {
+  if (!pendingReview) return;
+  reviewed.add(pendingReview);
+  pendingReview = null;
+  review.close();
+  $("#preview").replaceChildren();
+}
+function decide(allow) {
+  if (!pendingReview) return;
+  const id = pendingReview;
+  closeReview();
+  post("decision", { id, allow });
+}
+function requestReview(data) {
+  const id = data?.id;
+  if (id == null || reviewed.has(id) || id === pendingReview) return;
+  const command = data.kind === "command";
+  const valid = command
+    ? typeof data.command === "string" && data.command.trim()
+    : data.kind === "write" &&
+      typeof data.path === "string" && data.path &&
+      (data.before === null || typeof data.before === "string") &&
+      typeof data.after === "string";
+  if (!working || !account || !project || data.project !== project ||
+      typeof id !== "string" || !id || pendingReview || !valid) {
+    reviewed.add(id);
+    post("decision", { id, allow: false });
+    return;
+  }
+  pendingReview = id;
+  try {
+    closeSheet();
+    const action = command ? "Run command" : data.before === null ? "Create file" : "Apply edit";
+    $("#reviewTitle").textContent = action + "?";
+    $("#approve").textContent = action;
+    $(".review-project bdi").textContent = project;
+    $("#reviewPath").hidden = command;
+    $("#reviewPath").textContent = command ? "" : data.path;
+    const pre = $("#preview");
+    pre.replaceChildren();
+    if (command) pre.textContent = data.command;
+    else showDiff(pre, data.before, data.after);
+    $("#reviewInfo").textContent = command
+      ? "Runs once on a temporary copy. Output is shared with Codex."
+      : "This saves the change directly to your project.";
+    review.showModal();
+    $("#reviewBody").scrollTop = 0;
+  } catch {
+    decide(false);
+    notice("Couldn’t open the preview. The request was declined.");
+  }
+}
+$("#approve").onclick = () => decide(true);
+$("#reject").onclick = $("#dismissReview").onclick = () => decide(false);
+review.addEventListener("cancel", (e) => {
+  e.preventDefault();
+  decide(false);
+});
+review.addEventListener("close", () => {
+  if (!review.open) decide(false);
+});
+review.addEventListener("click", (e) => {
+  if (e.target === review && e.clientY < review.getBoundingClientRect().top)
+    decide(false);
+});
+
 function history() {
   if (working) return;
   sheet("Chats on this device");
@@ -218,6 +369,12 @@ function paint() {
         : "Codex · On device"
     : "Starting Codex…";
   $("#status").classList.toggle("connected", connected);
+  $("#projectCaption").hidden = !project || !id || signedOut;
+  $("#projectCaption bdi").textContent = project;
+  $("#workspace bdi").textContent = project || "Open project";
+  $("#projectHint").hidden = !project || signedOut;
+  $("#access").classList.toggle("active", Boolean(project));
+  $("#access").disabled = $("#workspace").disabled = working;
   $("#model span").textContent = active
     ? modelName(active) + (fast ? " ⚡" : "")
     : "Codex";
@@ -444,6 +601,7 @@ function send() {
   post("send", { id, text, model: active.id, level, fast });
 }
 function finish(reason) {
+  closeReview();
   if (reason && working && !replied && !input.value && !file) {
     pendingMessage?.remove();
     input.value = draft;
@@ -464,7 +622,10 @@ window.receive = ({ event, data }) => {
       notice("");
       break;
     case "account":
-      if (account && !data) reset();
+      if (account && !data) {
+        decide(false);
+        reset();
+      }
       account = data;
       notice("");
       break;
@@ -487,6 +648,23 @@ window.receive = ({ event, data }) => {
     case "file":
       file = data;
       notice("");
+      break;
+    case "project":
+      if (data.changed) {
+        decide(false);
+        entries = [];
+        reset();
+      }
+      project = data.name;
+      break;
+    case "activity":
+      activity(data);
+      break;
+    case "approval":
+      requestReview(data);
+      break;
+    case "approvalClosed":
+      if (!data?.id || data.id === pendingReview) closeReview();
       break;
     case "history":
       entries = data;
@@ -543,7 +721,8 @@ $("#login").onclick = () => {
   post("login");
 };
 $("#apikey").onclick = () => post("key");
-$("#workspace").onclick = $("#access").onclick = info;
+$("#workspace").onclick = () => (project ? info() : chooseProject());
+$("#access").onclick = info;
 $("#model").onclick = tune;
 $("#attach").onclick = () => post("pick");
 $("#file").onclick = () => {

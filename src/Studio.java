@@ -25,7 +25,7 @@ public final class Studio extends Activity {
   private String saveText;
   private AlertDialog login;
   private static final String SITE = "https://studio.invalid/";
-  private static final int OPEN = 31, SAVE = 32;
+  private static final int OPEN = 31, SAVE = 32, PROJECT = 33;
 
   @Override
   public void onCreate(Bundle b) {
@@ -106,6 +106,21 @@ public final class Studio extends Activity {
         try {
           JSONObject msg = new JSONObject(raw);
           switch (msg.getString("cmd")) {
+            case "chooseProject":
+              runOnUiThread(() -> {
+                if (!engine.canSwitch()) return;
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try {
+                  startActivityForResult(pick, PROJECT);
+                } catch (ActivityNotFoundException e) {
+                  fail("No system folder picker available.");
+                }
+              });
+              break;
             case "pick":
               runOnUiThread(() -> {
                 Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -248,6 +263,10 @@ public final class Studio extends Activity {
     Uri uri = intent.getData();
     if (!"content".equals(uri.getScheme())) {
       fail("Choose a local document.");
+      return;
+    }
+    if (request == PROJECT) {
+      engine.selectTree(uri, intent.getFlags());
       return;
     }
     io.execute(() -> {
