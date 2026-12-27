@@ -1,13 +1,16 @@
-## Link one chat by QR
+# Share one Studio chat by QR
 
-Use Codex Studio for Windows 0.2.0 and Codex Studio for Android 0.3.0 or later. Either app can host. Both devices must be on the same trusted private IPv4 network and able to connect to each other. Keep Studio open and the host awake. The host needs its own working Codex sign-in or model provider. A guest needs no account setup.
+Use desktop Studio 0.5.0 and Android Studio 0.6.0 or later for Internet linking. Either app can host. Keep Studio open and the host awake. The host needs a working Codex sign-in or model provider. A guest needs no account setup.
 
-1. Open a chat in Studio on the host. On Windows, select **Link devices**. On Android, tap the QR icon in the header. Check the chat name and choose the Wi-Fi address if there are multiple adapters. Select **Log in on another device**.
-2. On the other device choose **Link another device** or the QR icon, then **Scan QR code**. If the device has no camera, use **Open QR image**. Scan only fresh codes you created yourself. Never publish or forward an invitation.
-3. Compare the six digits on both screens. Select **Codes match · Allow** on the host only if they match and you recognize the device. Close the dialog if anything is unexpected.
-4. The guest receives excerpts of up to 12 recent chat messages, then the host's new chat messages. The guest can propose text prompts. The host reviews each prompt and chooses **Send message** or **Decline**. The host account, model, project, permissions and billing apply. Review the chat for sensitive information before sharing. Text can include secrets and file contents.
-5. Use **Disconnect device** on the host or close the linked chat on the guest. The link ends when you change chats or projects. Pair again if a device sleeps or the connection is lost.
+1. Open a chat in Studio on the host. On desktop choose **Link devices**. On Android tap the QR icon in the header. Check the chat name.
+2. Select **Local network** when both devices share a trusted private IPv4 network. Choose the Wi-Fi address if there are several adapters. For separate networks, select **Internet**. Both apps must be built for [the same relay](https://github.com/mohamadkheiry/codex/tree/main/studio/relay). Builds with no relay address support only local links.
+3. Select **Log in on another device**. On the other device choose **Link another device** or the QR icon, then **Scan QR code**. If the device has no camera, use **Open QR image**. Use only a fresh code you created. Anyone who sees it can request a link. Never post it publicly.
+4. Compare the six digits on both screens. Select **Codes match · Allow** on the host only if they match and you recognize the device. Close the dialog if anything is unexpected.
+5. The guest receives excerpts of up to 12 recent messages, then new messages from this chat. The guest can propose text prompts. The host reviews each prompt and chooses **Send message** or **Decline**. The host account, model, project, permissions and billing apply. Review the chat for sensitive information before sharing. Text can include secrets and file contents.
+6. Use **Disconnect device** on the host or close the linked chat on the guest. The link ends when you change chats or projects. Pair again if a device sleeps or the connection is lost.
 
-Invitations expire in two minutes. A confirmed connection lasts up to 30 minutes. The QR contains an address, port, one-time invitation and temporary certificate fingerprint. A TLS connection uses that fingerprint to identify the host. No login credential is needed in the QR. Chat sharing does not migrate an account, give the guest direct file access or import the entire history. Use the normal sign-in option for independent sessions.
+Invitations expire in two minutes. A confirmed connection lasts up to 30 minutes. The relay limits each connection to 32 MiB combined. A local QR contains an address and port, while an Internet QR contains a random room ID. Both include a separate one-time invitation and temporary certificate fingerprint. The guest verifies the host TLS certificate before sending the invitation secret. The relay sees network addresses, routing IDs, timing and traffic volumes. The conversation travels inside TLS between the two devices.
 
-The QR protocol is specific to these Studio apps. The official Codex client and the Studio web page do not join these links. If a link fails, check the selected network adapter, guest-network isolation, VPN and private-network firewall settings. Avoid public networks and port forwarding.
+This feature shares a single Studio chat. It does not transfer account credentials, import full history or allow direct guest access to files or a shell. Use normal sign-in for independent sessions. The official Codex client and the Studio web page cannot join these links.
+
+If linking fails, check whether you chose the right mode. For Internet links check both devices can reach the same configured TCP port. For local links check network adapter, guest-network isolation, VPN and private firewall settings. Leave router port forwarding off.

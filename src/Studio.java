@@ -2,6 +2,7 @@ package dev.codexstudio.android;
 
 import android.app.*;
 import android.content.*;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -20,6 +21,7 @@ import org.json.*;
 /** Only bundled, local content can reach this bridge. All file access uses the Android picker. */
 public final class Studio extends Activity {
   private WebView view;
+  private FrameLayout screen;
   private Engine engine;
   private PairLink link;
   private PermissionRequest camera;
@@ -33,15 +35,36 @@ public final class Studio extends Activity {
   private static final String SITE = "https://studio.invalid/";
   private static final int OPEN = 31, SAVE = 32, PROJECT = 33;
 
+  private int surfaceColor() {
+    return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+        == Configuration.UI_MODE_NIGHT_YES ? Color.rgb(16, 19, 24) : Color.WHITE;
+  }
+
+  @Override
+  public void onConfigurationChanged(Configuration config) {
+    super.onConfigurationChanged(config);
+    int color = surfaceColor();
+    screen.setBackgroundColor(color);
+    if (view != null) view.setBackgroundColor(color);
+    Window window = getWindow();
+    window.setNavigationBarColor(color);
+    window.setStatusBarColor(color);
+    View decor = window.getDecorView();
+    int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+    int current = decor.getSystemUiVisibility();
+    decor.setSystemUiVisibility(color == Color.WHITE ? current | flags : current & ~flags);
+  }
+
   @Override
   public void onCreate(Bundle b) {
     super.onCreate(b);
-    view = new WebView(this);
-    view.setBackgroundColor(Color.rgb(23, 23, 23));
     getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-    FrameLayout screen = new FrameLayout(this);
-    screen.setBackgroundColor(Color.rgb(23, 23, 23));
-    screen.addView(view, new FrameLayout.LayoutParams(-1, -1));
+    screen = new FrameLayout(this);
+    screen.setBackgroundColor(surfaceColor());
+    ImageView launchMark = new ImageView(this);
+    launchMark.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+    int size = Math.round(72 * getResources().getDisplayMetrics().density);
+    screen.addView(launchMark, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
     if (Build.VERSION.SDK_INT >= 30) {
       getWindow().setDecorFitsSystemWindows(false);
       screen.setOnApplyWindowInsetsListener((v, i) -> {
@@ -53,6 +76,22 @@ public final class Studio extends Activity {
     }
     setContentView(screen);
     screen.requestApplyInsets();
+    // Let Android draw the native launch view before the first WebView startup.
+    screen.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+      @Override public boolean onPreDraw() {
+        screen.getViewTreeObserver().removeOnPreDrawListener(this);
+        screen.post(() -> {
+          if (!isDestroyed() && !isFinishing()) loadStudio(launchMark);
+        });
+        return true;
+      }
+    });
+  }
+
+  private void loadStudio(ImageView launchMark) {
+    view = new WebView(this);
+    view.setBackgroundColor(surfaceColor());
+    screen.addView(view, 0, new FrameLayout.LayoutParams(-1, -1));
     WebSettings s = view.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -97,6 +136,9 @@ public final class Studio extends Activity {
     });
     s.setCacheMode(WebSettings.LOAD_NO_CACHE);
     view.setWebViewClient(new WebViewClient() {
+      @Override public void onPageCommitVisible(WebView w, String url) {
+        screen.removeView(launchMark);
+      }
       @Override
       public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
         return true;
@@ -119,6 +161,16 @@ public final class Studio extends Activity {
             case "link-ui.js":
               mime = "text/javascript";
               break;
+            case "studio-art.svg":
+            case "studio-mark.svg":
+              mime = "image/svg+xml";
+              break;
+            case "geist-latin.woff2":
+            case "geist-latin-ext.woff2":
+            case "vazirmatn-arabic.woff2":
+              mime = "font/woff2";
+              break;
+            case "identity.css":
             case "style.css":
             case "session-link.css":
             case "link-ui.css":
@@ -128,7 +180,7 @@ public final class Studio extends Activity {
               return deny();
           }
           try {
-            return new WebResourceResponse(mime, "UTF-8", getAssets().open(name));
+            return new WebResourceResponse(mime, mime.startsWith("text/") ? "UTF-8" : null, getAssets().open(name));
           } catch (IOException e) {
             return deny();
           }
@@ -241,7 +293,7 @@ public final class Studio extends Activity {
     try {
       String safe = JSONObject.quote(Engine.obj("event", event, "data", data).toString());
       runOnUiThread(() -> {
-        if (!isDestroyed() && !isFinishing())
+        if (view != null && !isDestroyed() && !isFinishing())
           view.evaluateJavascript("window.receive(JSON.parse(" + safe + "))", null);
       });
     } catch (Exception ignored) {
@@ -430,6 +482,10 @@ public final class Studio extends Activity {
   }
   @Override
   public void onBackPressed() {
+    if (view == null) {
+      finish();
+      return;
+    }
     view.evaluateJavascript("window.backAction && window.backAction()", result -> {
       if (!"true".equals(result))
         moveTaskToBack(true);
@@ -437,16 +493,19 @@ public final class Studio extends Activity {
   }
   @Override
   protected void onDestroy() {
-    link.close();
+    if (link != null) link.close();
     if (camera != null) camera.deny();
     if (imagePicker != null) imagePicker.onReceiveValue(null);
     imagePicker = null;
     camera = null;
-    engine.close();
+    if (engine != null) engine.close();
     io.shutdownNow();
     closeLogin();
-    view.removeJavascriptInterface("StudioHost");
-    view.destroy();
+    if (view != null) {
+      view.removeJavascriptInterface("StudioHost");
+      screen.removeView(view);
+      view.destroy();
+    }
     super.onDestroy();
   }
 }

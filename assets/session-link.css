@@ -1,15 +1,84 @@
+/* Camera, file selection and host consent reuse the shared dialog palette. */
 dialog.studio-pair-modal {
-  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(92vw,400px);
-  max-width:94vw;max-height:88dvh;overflow:auto;padding:21px;border-radius:22px;
-  background:var(--paper,var(--sheet));color:var(--fg,var(--text));border:1px solid var(--edge);
-  box-shadow:0 12px 64px #0004;line-height:1.55;text-align:start;
+  overflow: auto;
 }
-.studio-pair-modal::backdrop {background:#0009}
-.studio-pair-modal h2 {color:inherit; font-size:19px;font-weight:600;margin:0 0 12px;padding:0;display:block;}
-.studio-pair-modal p {font-size:14px;opacity:.76;line-height:1.5;margin:10px 0 16px}
-.studio-pair-modal video {width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#111;max-height:46dvh}
-.studio-pair-modal pre {max-height:40dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:var(--hover);padding:14px;border-radius:12px;unicode-bidi:plaintext}
-.studio-pair-modal button {border-radius:24px;padding:0 16px;min-height:48px;display:flex;align-items:center;justify-content:center;flex:1;background:var(--hover);color:inherit;font-size:15px;width:100%;margin-top:8px;white-space:normal;}
-.studio-pair-modal .pair-primary {background:#1683ed;color:white;}
-.pair-decisions{display:flex;gap:8px}
-.studio-pair-modal [hidden]{display:none}
+dialog:is(#studio-peer-request, .studio-pair-modal)[open] {
+  padding: var(--pair-gutter);
+  padding-block-end: max(var(--pair-gutter), env(safe-area-inset-bottom, 0px));
+}
+dialog.studio-pair-modal h2 {
+  color: inherit;
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.4;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: block;
+}
+dialog.studio-pair-modal p {
+  margin-bottom: 1rem;
+}
+.studio-pair-modal .pair-viewfinder {
+  position: relative;
+  padding: 0;
+  width: min(100%, 42vh);
+  width: min(100%, 42dvh);
+  margin: 0 auto 1rem;
+  background: #101318;
+  border-radius: 1.125rem;
+  overflow: hidden;
+}
+.pair-viewfinder video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.pair-viewfinder::before,
+.pair-viewfinder::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 0.75rem;
+  pointer-events: none;
+}
+.pair-viewfinder::before {
+  box-shadow: 0 0 0 50vmax #0715314a;
+}
+.pair-viewfinder::after {
+  border: 3px solid white;
+  --corner: linear-gradient(black 0 0);
+  mask: var(--corner) top left, var(--corner) top right,
+    var(--corner) bottom left, var(--corner) bottom right;
+  mask-size: 1.5rem 1.5rem;
+  mask-repeat: no-repeat;
+}
+.studio-pair-modal pre {
+  max-height: 38dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  unicode-bidi: plaintext;
+  border-radius: 0.875rem;
+  background: var(--pair-panel);
+  padding: 0.875rem 1rem;
+  margin: 1rem 0;
+}
+.studio-pair-modal > button + button {
+  margin-top: 0.5rem;
+}
+.studio-pair-modal .pair-decisions {
+  display: flex;
+  padding: 0;
+  gap: 0.625rem;
+}
+.studio-pair-modal .pair-decisions button {
+  flex: 1;
+}
+@media (max-width: 22rem) {
+  .studio-pair-modal .pair-decisions {
+    flex-direction: column;
+  }
+}

@@ -22,6 +22,9 @@ import org.json.*;
 final class PairLink implements Closeable {
   private static final int FRAME = 512 * 1024, TEXT = 160 * 1024, QUEUE = 1024 * 1024;
   private static final int INVITE = 120000, LINK = 1800000, TIMEOUT = 15000;
+  private static final boolean INTERNET = !StudioBuild.RELAY_HOST.isEmpty();
+  private static final String RELAY_ERROR =
+      "Couldn’t link the devices. Check your Internet connection and try again.";
   private static final String PREFIX = "codex_studio_pair_";
   private static final Set<String> liveKeys = new HashSet<>();
   private static final SecureRandom random = new SecureRandom();
@@ -100,7 +103,10 @@ final class PairLink implements Closeable {
             finish(current, "");
             role = op.equals("host") ? "host" : "guest";
             phase = "connecting";
-            current = start = new Peer(op.equals("host"));
+            boolean host = op.equals("host");
+            boolean internet = host ? Boolean.TRUE.equals(request.opt("internet"))
+                : string(request, "qr").startsWith("cs2|");
+            current = start = new Peer(host, internet);
             break;
           case "allow":
             if (current == null || !current.host || !phase.equals("confirm")
@@ -125,12 +131,14 @@ final class PairLink implements Closeable {
     }
     if (start != null) {
       try {
-        if (start.host)
+        if (start.internet && !INTERNET)
+          finish(start, RELAY_ERROR);
+        else if (start.host)
           start.listen(request);
         else
           start.join(string(request, "qr"));
       } catch (Exception e) {
-        finish(start, start.host
+        finish(start, start.internet ? RELAY_ERROR : start.host
             ? "Cannot host here. Select a local Wi-Fi address and retry."
             : "Invalid pairing code. Scan a new code from another device on your network.");
       }
@@ -143,12 +151,14 @@ final class PairLink implements Closeable {
   private JSONObject state(boolean drain) {
     JSONObject result = obj("phase", phase, "role", role);
     try {
+      result.put("internet", INTERNET);
       result.put("addresses", new JSONArray(addresses));
       JSONArray incoming = new JSONArray();
       result.put("incoming", incoming);
       if (!error.isEmpty())
         result.put("error", error);
       if (current != null) {
+        result.put("transport", current.internet ? "internet" : "lan");
         result.put("seconds", Math.max(0, (current.until - now() + 999) / 1000));
         if (phase.equals("showing"))
           result.put("qr", current.qr);
@@ -199,14 +209,16 @@ final class PairLink implements Closeable {
 
   private void expire(Peer p) {
     long time = now();
-    if (time >= p.until)
+    if (p.internet && phase.equals("connecting") && (time >= p.until || (p.ioUntil != 0 && time >= p.ioUntil)))
+      finish(p, RELAY_ERROR);
+    else if (time >= p.until)
       finish(p, "Pairing expired. Scan a new code to reconnect.");
     else if (p.ioUntil != 0 && time >= p.ioUntil)
       finish(p, "The other device did not respond.");
   }
 
   private final class Peer {
-    final boolean host;
+    final boolean host, internet;
     final Queue<byte[]> out = new ArrayDeque<>();
     final Queue<String> in = new ArrayDeque<>();
     int inBytes, outBytes;
@@ -215,8 +227,9 @@ final class PairLink implements Closeable {
     ServerSocket listener;
     Socket tcp;
 
-    Peer(boolean host) {
+    Peer(boolean host, boolean internet) {
       this.host = host;
+      this.internet = internet;
     }
 
     void linked() {
@@ -225,33 +238,46 @@ final class PairLink implements Closeable {
       until = now() + LINK;
     }
 
+    void showing() {
+      phase = "showing";
+      until = now() + INVITE;
+      ioUntil = 0;
+    }
+
     void listen(JSONObject b) throws Exception {
-      String ip = b.has("address") ? string(b, "address") : "";
-      if (ip.isEmpty() && !addresses.isEmpty())
-        ip = addresses.get(0);
-      if (!addresses.contains(ip))
-        throw new IOException();
-      InetAddress bind = address(ip);
+      String endpoint;
+      ServerSocket server = null;
       String alias = PREFIX + token();
       boolean started = false;
-      ServerSocket server = new ServerSocket();
       try {
+        String room = internet ? token() : null;
+        if (internet) {
+          endpoint = "cs2|" + room;
+        } else {
+          String ip = b.has("address") ? string(b, "address") : "";
+          if (ip.isEmpty() && !addresses.isEmpty())
+            ip = addresses.get(0);
+          if (!addresses.contains(ip))
+            throw new IOException();
+          server = new ServerSocket();
+          server.bind(new InetSocketAddress(address(ip), 0), 1);
+          if (server.getLocalPort() < 1024)
+            throw new IOException();
+          endpoint = "cs1|" + ip + "|" + server.getLocalPort();
+        }
         X509KeyManager manager = createKey(alias);
         String fingerprint = hex(digest(manager.getCertificateChain(alias)[0]));
         SSLContext context = SSLContext.getInstance("TLS");
         context.init(new KeyManager[] {manager}, null, random);
-        server.bind(new InetSocketAddress(bind, 0), 1);
-        if (server.getLocalPort() < 1024)
-          throw new IOException();
         synchronized (PairLink.this) {
           if (current != this)
             return;
           listener = server;
           nonce = token();
-          qr = "cs1|" + ip + "|" + server.getLocalPort() + "|" + fingerprint + "|" + nonce;
-          phase = "showing";
-          until = now() + INVITE;
-          run(context, null, alias);
+          qr = endpoint + "|" + fingerprint + "|" + nonce;
+          if (!internet)
+            showing();
+          run(context, null, alias, room);
           started = true;
         }
       } finally {
@@ -263,27 +289,38 @@ final class PairLink implements Closeable {
     }
 
     void join(String qrText) throws Exception {
-      if (qrText.length() > 128)
+      if (qrText.length() > (internet ? 134 : 128))
         throw new IOException();
       String[] p = qrText.split("\\|", -1);
-      if (p.length != 5 || !p[0].equals("cs1") || !p[2].matches("[1-9][0-9]{3,4}")
-          || !p[3].matches("[a-f0-9]{64}") || !p[4].matches("[a-f0-9]{32}"))
-        throw new IOException();
-      int port = Integer.parseInt(p[2]);
-      InetAddress target = address(p[1]);
-      if (port < 1024 || port > 65535 || !remote(target))
+      InetSocketAddress target = null;
+      String room = null;
+      if (internet) {
+        if (p.length != 4 || !"cs2".equals(p[0]) || !p[1].matches("[a-f0-9]{32}"))
+          throw new IOException();
+        room = p[1];
+      } else {
+        if (p.length != 5 || !"cs1".equals(p[0]) || !p[2].matches("[1-9][0-9]{3,4}"))
+          throw new IOException();
+        int port = Integer.parseInt(p[2]);
+        InetAddress ip = address(p[1]);
+        if (port < 1024 || port > 65535 || !remote(ip))
+          throw new IOException();
+        target = new InetSocketAddress(ip, port);
+      }
+      String fingerprint = p[p.length - 2], secret = p[p.length - 1];
+      if (!fingerprint.matches("[a-f0-9]{64}") || !secret.matches("[a-f0-9]{32}"))
         throw new IOException();
       SSLContext context = SSLContext.getInstance("TLS");
-      context.init(null, new TrustManager[] {new Pin(p[3])}, random);
+      context.init(null, new TrustManager[] {new Pin(fingerprint)}, random);
       synchronized (PairLink.this) {
         if (current != this)
           return;
-        nonce = p[4];
-        run(context, new InetSocketAddress(target, port), null);
+        nonce = secret;
+        run(context, target, null, room);
       }
     }
 
-    void run(SSLContext context, InetSocketAddress target, String alias) {
+    void run(SSLContext context, InetSocketAddress target, String alias, String room) {
       background("pair-watch", () -> {
         synchronized (PairLink.this) {
           try {
@@ -299,7 +336,7 @@ final class PairLink implements Closeable {
       background("pair-receive", () -> {
         SSLSocket tls = null;
         try {
-          Socket socket = host ? listener.accept() : new Socket(Proxy.NO_PROXY);
+          Socket socket = host && !internet ? listener.accept() : new Socket(Proxy.NO_PROXY);
           synchronized (PairLink.this) {
             if (current != this) {
               drop(socket);
@@ -309,7 +346,9 @@ final class PairLink implements Closeable {
             drop(listener);
             ioUntil = now() + TIMEOUT;
           }
-          if (host) {
+          if (internet) {
+            socket.connect(new InetSocketAddress(StudioBuild.RELAY_HOST, StudioBuild.RELAY_PORT), 8000);
+          } else if (host) {
             if (!remote(socket.getInetAddress()))
               throw new IOException();
           } else {
@@ -317,6 +356,25 @@ final class PairLink implements Closeable {
           }
           socket.setSoTimeout(TIMEOUT);
           socket.setTcpNoDelay(true);
+          if (internet) {
+            // Only the room identifier goes to the relay. Read exactly one
+            // byte so a coalesced TLS ClientHello stays on the socket.
+            OutputStream raw = socket.getOutputStream();
+            raw.write(((host ? "CS2 H " : "CS2 G ") + room + "\n").getBytes(StandardCharsets.US_ASCII));
+            raw.flush();
+            if (socket.getInputStream().read() != (host ? 'R' : 'P'))
+              throw new IOException();
+            if (host) {
+              synchronized (PairLink.this) {
+                expire(this);
+                if (current != this)
+                  return;
+                showing();
+              }
+              // No second acknowledgement. Wait for the guest's TLS handshake.
+              socket.setSoTimeout(INVITE);
+            }
+          }
           tls = (SSLSocket) context.getSocketFactory().createSocket(
               socket, socket.getInetAddress().getHostAddress(), socket.getPort(), true);
           tls.setUseClientMode(!host);
@@ -326,6 +384,7 @@ final class PairLink implements Closeable {
               protocols.add(protocol);
           tls.setEnabledProtocols(protocols.toArray(new String[0]));
           tls.startHandshake();
+          tls.setSoTimeout(TIMEOUT);
           // The guest's Pin trust manager must have authenticated the DER leaf
           // before we send the invitation or any other application bytes.
           OutputStream output = tls.getOutputStream();
@@ -385,7 +444,7 @@ final class PairLink implements Closeable {
             }
           }
         } catch (Exception e) {
-          finish(this, "Connection closed. Check both devices and pair again.");
+          finish(this, internet ? RELAY_ERROR : "Connection closed. Check both devices and pair again.");
         } finally {
           drop(tls);
           if (alias != null)

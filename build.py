@@ -1,6 +1,7 @@
 """Build a signed APK with Android SDK command line tools and the pinned Codex CLI."""
 
 from pathlib import Path
+from ipaddress import IPv4Address
 import argparse, os, shutil, subprocess, hashlib, tarfile, zipfile, sys, json, base64
 from urllib.request import urlopen
 from xml.etree import ElementTree
@@ -15,6 +16,24 @@ args.add_argument(
     help="Isolated emulator test build with a loopback-only fake provider",
 )
 opt = args.parse_args()
+
+
+def relay_endpoint():
+    host = os.environ.get("STUDIO_RELAY_HOST", "")
+    port = os.environ.get("STUDIO_RELAY_PORT", "8443")
+    if host:
+        try:
+            address = IPv4Address(host)
+        except ValueError:
+            sys.exit("STUDIO_RELAY_HOST must be an IPv4 address.")
+        if address.is_unspecified or address.is_multicast or address.is_reserved:
+            sys.exit("STUDIO_RELAY_HOST must be a unicast IPv4 address.")
+    if not (port.isascii() and port.isdigit() and len(port) <= 5 and 1 <= int(port) <= 65535):
+        sys.exit("STUDIO_RELAY_PORT must be a TCP port from 1 to 65535.")
+    return host, int(port)
+
+
+relay_host, relay_port = relay_endpoint()
 windows = os.name == "nt"
 sdk = Path(os.environ["ANDROID_HOME"])
 bt = sdk / "build-tools" / "35.0.0"
@@ -148,6 +167,8 @@ build_info.write_text(
     "final class StudioBuild {\n"
     f"  static final String VERSION = {json.dumps(version_name)};\n"
     f"  static final String CLI_VERSION = {json.dumps(cli_versions.pop())};\n"
+    f"  static final String RELAY_HOST = {json.dumps(relay_host)};\n"
+    f"  static final int RELAY_PORT = {relay_port};\n"
     "}\n",
     encoding="utf-8",
 )

@@ -26,15 +26,17 @@ Choose English, Persian, Arabic, Turkish, German or French on the sign-in screen
 
 ## [Link a chat to a second device](LINK-DEVICES.md)
 
-1. Connect the two devices to the same trusted private IPv4 network and keep the host awake with Studio open. The host needs a working Codex account or a configured model provider. A guest can join without signing in.
+**Studio 0.5.0 + Android 0.6.0** · Internet mode requires both apps to be built with the [same relay](https://github.com/mohamadkheiry/codex/tree/main/studio/relay). The older downloads above support local pairing only.
+
+1. For separate networks, choose **Internet** on the host. For a direct connection, use the same private Wi-Fi and choose **Local network**. Keep Studio open and the host awake. The host needs a working Codex account or a configured model provider. A guest can join without signing in.
 2. On the host, open a chat. Choose **Link devices** on desktop or tap the QR icon on Android. Check the chat and network adapter. Select **Log in on another device**.
 3. On the guest, choose **Link another device** or the QR icon, then **Scan QR code** or **Open QR image**. Compare the six digits on both screens. Choose **Codes match · Allow** on the host only if you recognize the device and both codes match.
 4. The guest sees excerpts from up to 12 recent messages, then new messages from that chat. Check for private text or file contents before sharing. The host approves or declines each suggested prompt. The host's model, project, permissions and billing apply.
 5. Use **Disconnect device** on the host or close the guest chat. Changing chat or project ends the link. Pair again if the connection drops.
 
-Each QR code contains a private address, port, one-time invitation and temporary certificate fingerprint. The guest checks the TLS certificate against that fingerprint. A code expires after two minutes and a confirmed link lasts up to 30 minutes. Never publish or forward a code. Login credentials stay on the host. Pairing gives the guest no direct file access.
+A local QR contains an address and port. An Internet QR uses a random room ID instead. Both contain a one-time invitation and a temporary certificate fingerprint. The guest checks the TLS certificate against that fingerprint. A code expires after two minutes and a confirmed link lasts up to 30 minutes. Never publish or forward a code. Login credentials stay on the host. Pairing gives the guest no direct file access.
 
-Only the desktop and Android Studio apps support these links. The browser client and the official Codex apps cannot join. If pairing fails, check Wi-Fi isolation, your network adapter, VPN and firewall. Avoid public networks and port forwarding.
+Only the desktop and Android Studio apps support these links. The browser client and the official Codex apps cannot join. If local pairing fails, check Wi-Fi isolation, your network adapter, VPN and firewall. Avoid public networks and port forwarding.
 
 The QR scanner runs locally. Camera access is optional and is requested when you start a scan. The image picker works without camera access. The prebuilt QR library and license notices are in `assets`. To regenerate the JavaScript, run `npm ci` and `npm run build` inside `qr`.
 
@@ -143,7 +145,9 @@ This project uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for at
 
 ### [اتصال یک گفت‌وگو به دستگاه دوم](LINK-DEVICES.md)
 
-۱. دو دستگاه را به یک شبکهٔ خصوصی مطمئن با IPv4 وصل کنید. برنامه را روی میزبان باز نگه دارید و اجازه ندهید دستگاه به خواب برود. میزبان باید حساب فعال کدکس یا سرویس مدل تنظیم‌شده داشته باشد. مهمان می‌تواند بدون ورود به حساب متصل شود.
+**Studio 0.5.0 + Android 0.6.0** · برای اتصال اینترنتی، هر دو برنامه باید با نشانی [یک سرور واسط](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) ساخته شوند. نسخه‌های قدیمی پیوندهای بالا فقط اتصال محلی دارند.
+
+۱. برای اتصال از دو شبکهٔ متفاوت، روی میزبان «اینترنت» را انتخاب کنید. برای اتصال مستقیم، هر دو دستگاه را به یک وای‌فای خصوصی وصل کنید و «شبکهٔ محلی» را بزنید. برنامه را روی میزبان باز نگه دارید و اجازه ندهید دستگاه به خواب برود. میزبان باید حساب فعال کدکس یا سرویس مدل تنظیم‌شده داشته باشد. مهمان می‌تواند بدون ورود به حساب متصل شود.
 
 ۲. روی میزبان گفت‌وگو را باز کنید. در دسکتاپ **Link devices** و در اندروید نماد QR را بزنید. عنوان گفت‌وگو و نشانی شبکه را بررسی کنید و **Log in on another device** را انتخاب کنید.
 
@@ -153,9 +157,9 @@ This project uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for at
 
 ۵. روی میزبان **Disconnect device** را بزنید یا گفت‌وگو را روی دستگاه مهمان ببندید. با تغییر گفت‌وگو یا پروژه اتصال پایان می‌یابد. اگر ارتباط قطع شد، دوباره متصل شوید.
 
-کد QR شامل نشانی خصوصی، درگاه، دعوت‌نامهٔ یک‌بارمصرف و اثر انگشت گواهی موقت است. دستگاه مهمان گواهی TLS را با این اثر انگشت بررسی می‌کند. کد دو دقیقه و اتصال تأییدشده حداکثر ۳۰ دقیقه اعتبار دارد. کد را منتشر نکنید و برای دیگران نفرستید. اطلاعات ورود روی میزبان می‌ماند و مهمان به فایل‌ها دسترسی مستقیم ندارد.
+در کد محلی، نشانی و درگاه و در کد اینترنتی، شناسهٔ تصادفی اتصال قرار دارد. هر دو کد شامل دعوت‌نامهٔ یک‌بارمصرف و اثر انگشت گواهی موقت هستند. دستگاه مهمان گواهی TLS را با این اثر انگشت بررسی می‌کند. کد دو دقیقه و اتصال تأییدشده حداکثر ۳۰ دقیقه اعتبار دارد. کد را منتشر نکنید و برای دیگران نفرستید. اطلاعات ورود روی میزبان می‌ماند و مهمان به فایل‌ها دسترسی مستقیم ندارد.
 
-فقط برنامه‌های دسکتاپ و اندروید استودیو از این اتصال پشتیبانی می‌کنند. نسخهٔ مرورگر و برنامه‌های رسمی کدکس نمی‌توانند به آن وصل شوند. در صورت بروز مشکل، جداسازی دستگاه‌ها در وای‌فای، رابط شبکه، VPN و دیوار آتش را بررسی کنید. از شبکهٔ عمومی و باز کردن درگاه رو به اینترنت پرهیز کنید.
+فقط برنامه‌های دسکتاپ و اندروید استودیو از این اتصال پشتیبانی می‌کنند. نسخهٔ مرورگر و برنامه‌های رسمی کدکس نمی‌توانند به آن وصل شوند. در صورت بروز مشکل در اتصال محلی، جداسازی دستگاه‌ها در وای‌فای، رابط شبکه، VPN و دیوار آتش را بررسی کنید. از شبکهٔ عمومی و باز کردن درگاه رو به اینترنت پرهیز کنید.
 
 اسکن روی دستگاه انجام می‌شود. دسترسی به دوربین اختیاری است و هنگام آغاز اسکن درخواست می‌شود. انتخاب تصویر به دوربین نیاز ندارد. کتابخانهٔ آمادهٔ QR و مجوزها در `assets` هستند. برای بازسازی فایل جاوااسکریپت آن، در پوشهٔ `qr` به‌ترتیب `npm ci` و `npm run build` را اجرا کنید.
 
@@ -286,7 +290,9 @@ adb -e shell am start -n dev.codexstudio.android.fixture/dev.codexstudio.android
 
 ### [ربط محادثة بجهاز آخر](LINK-DEVICES.md)
 
-١. وصّل الجهازين بشبكة محلية خاصة وموثوقة تستخدم IPv4. أبقِ Studio مفتوحًا ولا تدع الجهاز المضيف يدخل وضع السكون. يحتاج المضيف إلى تسجيل دخول صالح في كدكس أو مزوّد نموذج مُعدّ مسبقًا. يستطيع الضيف الانضمام من دون حساب.
+**Studio 0.5.0 + Android 0.6.0** · يتطلب الربط عبر الإنترنت بناء التطبيقين بعنوان [الخادم الوسيط نفسه](https://github.com/mohamadkheiry/codex/tree/main/studio/relay). تدعم التنزيلات القديمة أعلاه الربط المحلي فقط.
+
+١. عند استخدام شبكتين مختلفتين اختر «الإنترنت» على الجهاز المضيف. للربط المباشر اختر «الشبكة المحلية» واتصل بالشبكة الخاصة نفسها. أبقِ Studio مفتوحًا ولا تدع الجهاز المضيف يدخل وضع السكون. يحتاج المضيف إلى تسجيل دخول صالح في كدكس أو مزوّد نموذج مُعدّ مسبقًا. يستطيع الضيف الانضمام من دون حساب.
 
 ٢. افتح المحادثة على المضيف. اختر **Link devices** على سطح المكتب أو اضغط رمز QR على أندرويد. تحقّق من اسم المحادثة ومحوّل الشبكة ثم اختر **Log in on another device**.
 
@@ -296,9 +302,9 @@ adb -e shell am start -n dev.codexstudio.android.fixture/dev.codexstudio.android
 
 ٥. اختر **Disconnect device** على المضيف أو أغلق المحادثة على جهاز الضيف. ينتهي الاتصال عند تغيير المحادثة أو المشروع. أعد الربط عند انقطاع الاتصال.
 
-يحمل رمز QR عنوانًا خاصًا ومنفذًا ودعوة للاستعمال مرة واحدة وبصمة شهادة مؤقتة. يتحقّق جهاز الضيف من شهادة TLS بمطابقتها مع البصمة. تنتهي الدعوة بعد دقيقتين ويستمر الاتصال المؤكَّد ٣٠ دقيقة كحد أقصى. لا تنشر الرمز ولا ترسله إلى أحد. تبقى بيانات الدخول على المضيف ولا يحصل الضيف على وصول مباشر إلى الملفات.
+يحمل الرمز المحلي عنوانًا ومنفذًا ويحمل رمز الإنترنت معرّفًا عشوائيًا. يحتوي كلاهما على دعوة لمرة واحدة وبصمة شهادة مؤقتة. يتحقّق جهاز الضيف من شهادة TLS بمطابقتها مع البصمة. تنتهي الدعوة بعد دقيقتين ويستمر الاتصال المؤكَّد ٣٠ دقيقة كحد أقصى. لا تنشر الرمز ولا ترسله إلى أحد. تبقى بيانات الدخول على المضيف ولا يحصل الضيف على وصول مباشر إلى الملفات.
 
-يتوفر الربط بين تطبيقي Studio لسطح المكتب وأندرويد فقط. لا تدعمه نسخة الويب ولا تطبيقات كدكس الرسمية. عند تعذّر الربط، افحص عزل الأجهزة على شبكة Wi-Fi والمحوّل المختار وVPN وجدار الحماية. تجنب الشبكات العامة وإعادة توجيه المنافذ.
+يتوفر الربط بين تطبيقي Studio لسطح المكتب وأندرويد فقط. لا تدعمه نسخة الويب ولا تطبيقات كدكس الرسمية. عند تعذّر الربط المحلي، افحص عزل الأجهزة على شبكة Wi-Fi والمحوّل المختار وVPN وجدار الحماية. تجنب الشبكات العامة وإعادة توجيه المنافذ.
 
 يعمل قارئ QR محليًا. إذن الكاميرا اختياري ويُطلب عند بدء المسح. يعمل منتقي الصور من دونه. توجد المكتبة الجاهزة وإشعارات ترخيصها في `assets`. لإعادة بناء شيفرة JavaScript نفّذ `npm ci` ثم `npm run build` في مجلد `qr`.
 
@@ -424,13 +430,15 @@ Masaüstünde veya web’de **Ayarlar → Dil** yolunu izleyin. Android’de otu
 
 ### [Bir sohbeti başka bir cihaza bağlama](LINK-DEVICES.md)
 
-1. İki cihazı da aynı güvenilir özel IPv4 ağına bağlayın. Ana cihazı uyanık, Studio’yu açık tutun. Ana cihazda Codex oturumu açık veya model sağlayıcısı yapılandırılmış olmalıdır. Konuk oturum açmadan katılabilir.
+**Studio 0.5.0 + Android 0.6.0** · İnternet için iki uygulama [aynı aktarma sunucusuyla](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) derlenmelidir. Yukarıdaki eski sürümler yalnızca yerel bağlantıyı destekler.
+
+1. Farklı ağlarda ana cihazda **İnternet** seçeneğini kullanın. Doğrudan bağlantı için aynı özel Wi-Fi ağına bağlanıp **Yerel ağ** seçeneğini seçin. Ana cihazı uyanık, Studio’yu açık tutun. Ana cihazda Codex oturumu açık veya model sağlayıcısı yapılandırılmış olmalıdır. Konuk oturum açmadan katılabilir.
 2. Ana cihazda bir sohbet açın. Masaüstünde **Link devices** seçeneğine, Android’de QR simgesine dokunun. Sohbeti ve ağ bağdaştırıcısını kontrol edin. **Log in on another device** seçeneğini seçin.
 3. Konuk cihazda **Link another device** seçeneğine veya QR simgesine, ardından **Scan QR code** ya da **Open QR image** seçeneğine dokunun. İki ekrandaki altı basamağı karşılaştırın. Yalnızca tanıdığınız bir cihazsa ve kodlar aynıysa ana cihazda **Codes match · Allow** düğmesine basın.
 4. Konuk son 12 iletiden kısa alıntılar ve ardından bu sohbetin yeni iletilerini görür. Paylaşmadan önce özel metinleri ve dosya içeriklerini kontrol edin. Ana cihazdaki kullanıcı her öneriyi ayrı ayrı onaylar veya reddeder. Ana cihazın modeli, projesi ve izinleri kullanılır. Ücretler ana hesaba yansır.
 5. Ana cihazda **Disconnect device** seçeneğini kullanın veya konuk cihazdaki sohbeti kapatın. Sohbeti ya da projeyi değiştirmek bağlantıyı sonlandırır. Bağlantı kesilirse yeniden eşleştirin.
 
-QR kodunda özel ağ adresi, bağlantı noktası, tek kullanımlık davet ve geçici sertifikanın parmak izi bulunur. Konuk bu parmak iziyle TLS sertifikasını doğrular. Davet iki dakika, onaylanan bağlantı en fazla 30 dakika geçerlidir. Kodu yayımlamayın veya başkasına iletmeyin. Oturum bilgileri ana cihazda kalır. Konuk dosyalara doğrudan erişemez.
+Yerel QR kodunda adres ve bağlantı noktası, İnternet kodunda rastgele bir oda kimliği bulunur. İkisi de tek kullanımlık davet ve geçici sertifikanın parmak izini içerir. Konuk bu parmak iziyle TLS sertifikasını doğrular. Davet iki dakika, onaylanan bağlantı en fazla 30 dakika geçerlidir. Kodu yayımlamayın veya başkasına iletmeyin. Oturum bilgileri ana cihazda kalır. Konuk dosyalara doğrudan erişemez.
 
 Yalnızca Studio’nun masaüstü ve Android uygulamaları eşleştirilebilir. Tarayıcı sürümü ve resmî Codex uygulamaları bu bağlantıya katılamaz. Sorun çıkarsa Wi-Fi istemci yalıtımını, ağ bağdaştırıcısını, VPN ve güvenlik duvarını kontrol edin. Genel ağlardan ve bağlantı noktası yönlendirmeden kaçının.
 
@@ -547,13 +555,15 @@ Für Modellantworten brauchst du Internetzugang und ein berechtigtes Konto. Die 
 
 ### [Einen Chat mit einem zweiten Gerät verbinden](LINK-DEVICES.md)
 
-1. Verbinde beide Geräte mit demselben vertrauenswürdigen privaten IPv4-Netz. Lass Studio geöffnet und verhindere, dass das Hostgerät in den Ruhezustand wechselt. Der Host benötigt eine funktionierende Codex-Anmeldung oder einen eingerichteten Modellanbieter. Der Gast braucht kein Konto.
+**Studio 0.5.0 + Android 0.6.0** · Für Internet müssen beide Apps mit [demselben Relay](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) gebaut sein. Die älteren Downloads oben unterstützen nur lokale Verbindungen.
+
+1. Wähle für verschiedene Netze auf dem Host **Internet**. Für eine direkte Verbindung nutze dasselbe private WLAN und **Lokales Netzwerk**. Lass Studio geöffnet und verhindere, dass das Hostgerät in den Ruhezustand wechselt. Der Host benötigt eine funktionierende Codex-Anmeldung oder einen eingerichteten Modellanbieter. Der Gast braucht kein Konto.
 2. Öffne auf dem Host einen Chat. Wähle auf dem Desktop **Link devices** oder tippe unter Android auf das QR-Symbol. Prüfe den Chatnamen und den Netzwerkadapter und wähle **Log in on another device**.
 3. Wähle auf dem Gastgerät **Link another device** oder das QR-Symbol und dann **Scan QR code** oder **Open QR image**. Vergleiche die sechs Ziffern auf beiden Geräten. Bestätige auf dem Host mit **Codes match · Allow** nur dann, wenn du das Gerät kennst und die Codes übereinstimmen.
 4. Der Gast sieht Ausschnitte aus bis zu zwölf der letzten Nachrichten und anschließend neue Nachrichten dieses Chats. Prüfe vorher, ob darin private Texte oder Dateiinhalte vorkommen. Der Host bestätigt oder verwirft jede vorgeschlagene Anfrage. Modell, Projekt, Rechte und Abrechnung richten sich nach dem Host.
 5. Wähle auf dem Host **Disconnect device** oder schließe den Chat auf dem Gastgerät. Ein Wechsel des Chats oder Projekts beendet die Verbindung. Kopple die Geräte nach einem Verbindungsabbruch erneut.
 
-Der QR-Code enthält eine private Adresse, den Port, eine einmalige Einladung und den Fingerabdruck eines temporären Zertifikats. Der Gast prüft das TLS-Zertifikat anhand dieses Fingerabdrucks. Die Einladung gilt zwei Minuten, die bestätigte Verbindung höchstens 30 Minuten. Veröffentliche den Code nicht und leite ihn nicht weiter. Anmeldedaten bleiben auf dem Host. Der Gast erhält keinen direkten Dateizugriff.
+Der lokale QR-Code enthält Adresse und Port, der Internet-Code eine zufällige Raumkennung. Beide enthalten eine einmalige Einladung und den Fingerabdruck eines temporären Zertifikats. Der Gast prüft das TLS-Zertifikat anhand dieses Fingerabdrucks. Die Einladung gilt zwei Minuten, die bestätigte Verbindung höchstens 30 Minuten. Veröffentliche den Code nicht und leite ihn nicht weiter. Anmeldedaten bleiben auf dem Host. Der Gast erhält keinen direkten Dateizugriff.
 
 Nur die Desktop- und Android-Apps von Studio können sich so verbinden. Die Webversion und die offiziellen Codex-Apps unterstützen diese Funktion nicht. Prüfe bei Problemen die WLAN-Client-Isolation, den Netzwerkadapter, das VPN und die Firewall. Verwende keine öffentlichen Netze oder Portweiterleitungen.
 
@@ -670,13 +680,15 @@ Sur ordinateur ou dans le navigateur, ouvrez **Paramètres → Langue**. Sur And
 
 ### [Associer une conversation à un second appareil](LINK-DEVICES.md)
 
-1. Connectez les deux appareils au même réseau IPv4 privé de confiance. Gardez Studio ouvert et l’appareil hôte en éveil. L’hôte doit disposer d’une session Codex valide ou d’un fournisseur de modèle configuré. L’invité peut participer sans compte.
+**Studio 0.5.0 + Android 0.6.0** · Pour Internet, les deux applications doivent être compilées avec [le même relais](https://github.com/mohamadkheiry/codex/tree/main/studio/relay). Les anciens téléchargements ci-dessus prennent uniquement en charge le réseau local.
+
+1. Sur des réseaux différents, sélectionnez **Internet** sur l’hôte. Pour une liaison directe, choisissez **Réseau local** et connectez les appareils au même Wi-Fi privé. Gardez Studio ouvert et l’appareil hôte en éveil. L’hôte doit disposer d’une session Codex valide ou d’un fournisseur de modèle configuré. L’invité peut participer sans compte.
 2. Ouvrez la conversation sur l’hôte. Choisissez **Link devices** sur ordinateur ou l’icône QR sur Android. Vérifiez le nom de la conversation et l’interface réseau, puis choisissez **Log in on another device**.
 3. Sur l’appareil invité, sélectionnez **Link another device** ou l’icône QR, puis **Scan QR code** ou **Open QR image**. Comparez les six chiffres des deux écrans. Ne validez **Codes match · Allow** sur l’hôte que si vous reconnaissez l’appareil et que les codes correspondent.
 4. L’invité voit des extraits des douze derniers messages au maximum, puis les nouveaux messages de cette conversation. Vérifiez les textes et le contenu des fichiers avant le partage. L’hôte accepte ou refuse chaque demande proposée. Le modèle, le projet, les autorisations et la facturation de l’hôte s’appliquent.
 5. Sur l’hôte, choisissez **Disconnect device**, ou fermez la conversation sur l’appareil invité. Changer de conversation ou de projet coupe la liaison. Recommencez l’association en cas de déconnexion.
 
-Le QR code contient une adresse privée, un port, une invitation à usage unique et l’empreinte d’un certificat temporaire. L’invité vérifie le certificat TLS à l’aide de cette empreinte. L’invitation expire au bout de deux minutes et la liaison confirmée dure jusqu’à 30 minutes. Ne publiez ni ne transférez le code. Les identifiants restent sur l’hôte et l’invité n’accède pas directement aux fichiers.
+Le QR code local indique une adresse et un port. Le code Internet utilise un identifiant aléatoire. Tous deux contiennent une invitation unique et l’empreinte d’un certificat temporaire. L’invité vérifie le certificat TLS à l’aide de cette empreinte. L’invitation expire au bout de deux minutes et la liaison confirmée dure jusqu’à 30 minutes. Ne publiez ni ne transférez le code. Les identifiants restent sur l’hôte et l’invité n’accède pas directement aux fichiers.
 
 Seules les applications Studio pour ordinateur et Android prennent en charge cette liaison. La version Web et les applications officielles de Codex ne peuvent pas la rejoindre. En cas d’échec, vérifiez l’isolation des clients Wi-Fi, l’interface réseau, le VPN et le pare-feu. Évitez les réseaux publics et la redirection de ports.
 

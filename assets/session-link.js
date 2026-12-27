@@ -23,6 +23,8 @@
       const video = make("video");
       video.muted = video.playsInline = true;
       const title = make("h2", t(source === "camera" ? "Scan QR code" : "Choose a QR image"));
+      title.id = "studio-scan-title";
+      dialog.setAttribute("aria-labelledby", title.id);
       const hint = make("p", t("Only scan a code you just created in Codex Studio on a device you control."));
       const surface = make("canvas");
       const ctx = surface.getContext("2d", {willReadFrequently:true});
@@ -40,8 +42,8 @@
         dialog.remove();
         document.removeEventListener("visibilitychange", hide);
         abortScan = null;
-        if (value) resolve(value);
-        else reject(Error(error || "Scan cancelled."));
+        if (error) reject(Error(error));
+        else resolve(value);
       }
       const hide = () => { if (document.hidden && source === "camera") stop(); };
       document.addEventListener("visibilitychange", hide);
@@ -58,13 +60,17 @@
         ctx.drawImage(img, 0, 0, surface.width, surface.height);
         const code = window.StudioCodes.read(ctx.getImageData(0,0,surface.width,surface.height));
         if (!code) return false;
-        if (!/^cs1\|[\d.]{7,15}\|[1-9]\d{3,4}\|[a-f0-9]{64}\|[a-f0-9]{32}$/.test(code))
+        const local = /^cs1\|[\d.]{7,15}\|[1-9]\d{3,4}\|[a-f0-9]{64}\|[a-f0-9]{32}$/.test(code);
+        const internet = /^cs2\|[a-f0-9]{32}\|[a-f0-9]{64}\|[a-f0-9]{32}$/.test(code);
+        if (!local && !internet)
           stop(null, "Not a Studio pairing code. Create a fresh QR in Codex Studio.");
         else stop(code);
         return true;
       }
       if (source === "camera") {
-        dialog.append(video);
+        const viewfinder = make("div", "", "pair-viewfinder");
+        viewfinder.append(video);
+        dialog.append(viewfinder);
         (async () => {
           try {
             stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
@@ -104,6 +110,9 @@
     return new Promise(resolve => {
       const dialog = make("dialog", "", "studio-pair-modal");
       dialog.id = "studio-peer-request";
+      const title = make("h2", t("Message from linked device"));
+      title.id = "studio-consent-title";
+      dialog.setAttribute("aria-labelledby", title.id);
       const prompt = make("pre", text);
       prompt.dir = "auto";
       const row = make("div", "", "pair-decisions");
@@ -115,7 +124,7 @@
         resolve(ok);
       }
       row.append(button("Decline", () => finish(false)), button("Send message", () => finish(true), "pair-primary"));
-      dialog.append(make("h2",t("Message from linked device")), prompt,
+      dialog.append(title, prompt,
         make("p", t("Send this prompt to the current chat? It uses your account, model and current project permissions.")), row);
       requestDialog = dialog;
       document.body.append(dialog);

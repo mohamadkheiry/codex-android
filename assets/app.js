@@ -8,6 +8,13 @@ const create = (name, cls, value) => {
   return n;
 };
 const paths = {
+  key: "M16 3a6 6 0 0 0-5.7 7.9L2 19v3h4v-3h3v-3h2l2-2A6 6 0 1 0 16 3Zm1.5 4v.5",
+  forward: "M4 12h16m-7-7 7 7-7 7",
+  profile: "M20 21a8 7 0 0 0-16 0M16 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0",
+  exit: "M11 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6m-2-9h12m-5-5 5 5-5 5",
+  info: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.4",
+  chat: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z",
+  chip: "M6 5h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
   globe: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c5 5 5 15 0 20M12 2c-5 5-5 15 0 20",
   qr: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3M14 21h3M21 20v1",
   unlink: "M3 3l18 18M10 14a5 5 0 0 1-7-7m7 13a5 5 0 0 1-7-7M14 4a5 5 0 0 1 7 7M14 10l3-3M7 17l3-3",
@@ -79,8 +86,8 @@ $("#notice button").onclick = () => notice("");
 // Capture only the explicitly marked chrome in the local template. Names,
 // transcripts, code and drafts never take part in the language lookup.
 const labels = [
-  "h1", "#subtitle", "#projectHint", "#busy span:last-child", "#login",
-  "#linkLogin span", "#apikey", "#reject", "#suggestions button span",
+  "h1", "#subtitle", "#projectHint", "#busy span:last-child", "#login span",
+  "#linkLogin span", "#apikey span", "#reject", "#suggestions button span",
 ].flatMap((selector) => [...document.querySelectorAll(selector)])
   .map((node) => [node, node.textContent.trim()]);
 const accessible = [...document.querySelectorAll("[aria-label]")]
@@ -125,7 +132,11 @@ function languages(fromAccount) {
       } else {
         closeSheet();
       }
-    }, current ? "check" : null, current ? "active" : "");
+    }, null, current ? "active" : "");
+    const tag = create("bdi", "lang-mark", lang.toUpperCase());
+    tag.setAttribute("aria-hidden", "true");
+    select.prepend(tag);
+    if (current) select.append(icon("check"));
     select.dataset.lang = lang;
     select.lang = lang;
     select.setAttribute("aria-pressed", String(current));
@@ -134,9 +145,10 @@ function languages(fromAccount) {
 $("#language").onclick = () => languages(false);
 function sheet(title) {
   content.replaceChildren();
+  dialog.dataset.panel = title;
   $(".sheet-header strong").textContent = tr(title);
   if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
+  content.scrollTop = 0;
 }
 const closeSheet = () => dialog.close();
 $(".sheet-header button").onclick = closeSheet;
@@ -194,7 +206,7 @@ function sign() {
       item(tr("Sign out"), () => {
         post("logout");
         closeSheet();
-      });
+      }, "exit", "sign-out");
   } else {
     help(
       "Use your ChatGPT account to start a conversation. A code will appear here. Enter it only in the official browser sign-in page.",
@@ -212,13 +224,13 @@ function sign() {
     item(tr("Use an API key"), () => {
       closeSheet();
       post("key");
-    });
+    }, "key");
   }
   if (build) {
     const description = tr(
       "Independent Android client · {version}\nCodex CLI {cli} runs on this device. Model requests require internet.",
     );
-    content.append(create("p", "", description.replace(
+    content.append(create("p", "about", description.replace(
       /\{(version|cli)\}/g, (_, key) => "\u2066" + build[key] + "\u2069",
     )));
   }
@@ -379,6 +391,7 @@ function requestReview(data) {
   try {
     closeSheet();
     const action = command ? "Run command" : data.before === null ? "Create file" : "Apply edit";
+    review.dataset.kind = command ? "command" : "edit";
     $("#reviewTitle").textContent = tr(action + "?");
     $("#approve").textContent = tr(action);
     $(".review-project bdi").textContent = project;
@@ -415,7 +428,7 @@ review.addEventListener("click", (e) => {
 function history() {
   if (working) return;
   sheet("Chats on this device");
-  item(tr("New chat"), reset, "new");
+  item(tr("New chat"), reset, "new", "start-chat");
   if (!entries.length) help("Your recent conversations will appear here.");
   entries.forEach((t) =>
     item(
@@ -424,7 +437,7 @@ function history() {
         closeSheet();
         post("open", { id: t.id });
       },
-      "history",
+      "chat",
       t.id === id ? "active" : "",
     ),
   );
@@ -458,7 +471,9 @@ function paint() {
   $("#account").setAttribute("aria-label", tr("Account") + " · " + tr(account || "Sign in"));
   $("#file").setAttribute("aria-label", tr("Remove attachment") + (file ? " " + file.name : ""));
   $("#file").hidden = !file;
-  $("#file").textContent = file ? file.name + "   ×" : "";
+  if (file && $("#file span")?.textContent !== file.name)
+    $("#file").replaceChildren(icon("file"), create("span", "", file.name), icon("close"));
+  if (!file && $("#file").firstChild) $("#file").replaceChildren();
   $("#busy").hidden = !working;
   $("#welcome").hidden = $("#suggestions").hidden = Boolean(
     log.children.length || id || working,
@@ -469,7 +484,7 @@ function paint() {
     $("#welcome").hidden = false;
     log.hidden = true;
   }
-  $("#account").textContent = tr(offline ? "Offline" : connected ? account || "Sign in" : "Starting…");
+  $("#account").title = tr(offline ? "Offline" : connected ? account || "Sign in" : "Starting…");
   $("#device").disabled = working && !$("#device").classList.contains("linked");
   $("#state").textContent = tr(offline ? "Disconnected" : connected
     ? fixture
@@ -485,9 +500,11 @@ function paint() {
   $("#projectHint").hidden = !project || signedOut;
   $("#access").classList.toggle("active", Boolean(project));
   $("#access").disabled = $("#workspace").disabled = working;
-  $("#model span").textContent = active
-    ? modelName(active) + (fast ? " ⚡" : "")
-    : "Codex";
+  $("#model span").textContent = active ? modelName(active) : "Codex";
+  $("#model").classList.toggle("fast", fast);
+  $("#model").setAttribute("aria-label", [
+    active ? modelName(active) : "Codex", effort(level), fast && tr("Fast mode"),
+  ].filter(Boolean).join(" · "));
   $("#model").disabled = !active || working;
   $("#new").disabled = $("#menu").disabled = $("#account").disabled = working;
   $("#title").textContent = id
@@ -595,6 +612,9 @@ function tune() {
         "--pos",
         (100 * range.value) / (levels.length - 1) + "%",
       );
+      inner.querySelectorAll("i").forEach((point, index) =>
+        point.classList.toggle("filled", index < Number(range.value)),
+      );
     }
     show();
     range.oninput = () => {
@@ -629,14 +649,11 @@ function tune() {
     );
   }
   content.append(create("h3", "", tr("Models")));
-  models.forEach((m) =>
-    item(
-      modelName(m),
-      () => choose(m),
-      active === m ? "check" : null,
-      active === m ? "active" : "",
-    ),
-  );
+  models.forEach((m) => {
+    const choice = item(modelName(m), () => choose(m), "chip", active === m ? "active" : "");
+    choice.setAttribute("aria-pressed", String(active === m));
+    if (active === m) choice.append(icon("check"));
+  });
 }
 function append(who, text, ref) {
   const el = create("article", who);
@@ -674,7 +691,7 @@ function render(el, text) {
       "save",
     );
     save.dataset.save = ext;
-    tools.append(save);
+    tools.append(create("bdi", "", ext), save);
     el.append(pre, tools);
     last = match.index + match[0].length;
   }

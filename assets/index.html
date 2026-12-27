@@ -6,10 +6,12 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#171717" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101318" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; img-src 'self' data:; font-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Codex Studio</title>
     <link rel="stylesheet" href="style.css" />
@@ -24,6 +26,7 @@
   </head>
   <body class="signed-out">
     <header>
+      <i class="studio-mark" aria-hidden="true"></i>
       <button id="menu" aria-label="Chat history" data-icon="panel" hidden></button>
       <div id="heading">
         <strong id="title" dir="auto">Codex Studio</strong>
@@ -32,16 +35,13 @@
         </small>
       </div>
       <button id="language" data-icon="globe" aria-label="Language" aria-haspopup="dialog"><span lang="en">English</span></button>
-      <button id="account" hidden>Starting…</button>
+      <button id="account" data-icon="profile" hidden></button>
       <button id="device" data-icon="qr" aria-label="Link devices" hidden></button>
       <button id="new" data-icon="new" aria-label="New chat" hidden></button>
     </header>
     <main>
       <section id="welcome">
-        <svg class="logo" viewBox="0 0 52 46" aria-hidden="true">
-          <path d="M15 39C1 39-2 22 10 17C13 0 37 0 41 17C54 21 51 39 38 39Z" />
-          <path d="m18 19 5 5-5 5M28 29h7" />
-        </svg>
+        <div class="studio-art" aria-hidden="true"></div>
         <h1>What should we build?</h1>
         <p id="subtitle">
           Open a project, review edits and run commands on your phone.
@@ -78,12 +78,12 @@
     </section>
     <footer>
       <section id="onboarding">
-        <button id="login" disabled>Continue with ChatGPT</button>
+        <button id="login" disabled><span>Continue with ChatGPT</span><i data-icon="forward"></i></button>
         <button id="linkLogin" data-icon="qr"><span>Link another device</span></button>
-        <button id="apikey" disabled>Use an API key</button>
+        <button id="apikey" data-icon="key" disabled><span>Use an API key</span></button>
       </section>
       <aside id="notice" role="status" hidden>
-        <span dir="auto"></span
+        <i data-icon="info"></i><span dir="auto"></span
         ><button aria-label="Dismiss" data-icon="close"></button>
       </aside>
       <div id="composer" hidden>
@@ -92,6 +92,7 @@
           dir="auto"
           id="input"
           rows="2"
+          enterkeyhint="enter"
           placeholder="Ask Codex anything"
           maxlength="28000"
           aria-label="Message Codex"
@@ -108,7 +109,7 @@
             aria-label="Project and permissions"
           ></button>
           <button id="model" disabled>
-            <span>Codex</span><i data-icon="down"></i>
+            <i data-icon="zap"></i><span>Codex</span><i data-icon="down"></i>
           </button>
           <button id="send" data-icon="up" aria-label="Send" disabled></button>
         </div>

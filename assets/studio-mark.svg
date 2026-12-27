@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="depth" x2="0.22" y2="1">
+      <stop stop-color="#87cfff"/><stop offset=".54" stop-color="#4482ff"/><stop offset="1" stop-color="#123fb2"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".09" y1="0" x2=".73" y2=".96">
+      <stop stop-color="#73ccff"/><stop offset=".34" stop-color="#4086ff"/><stop offset=".76" stop-color="#265eee"/><stop offset="1" stop-color="#1744ce"/>
+    </linearGradient>
+    <linearGradient id="glint" x2=".35" y2="1">
+      <stop stop-color="#fff" stop-opacity=".85"/><stop offset=".6" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#abcfff" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="1" x2=".48" y2="0">
+      <stop stop-color="#80f1ff" stop-opacity=".48"/><stop offset="1" stop-color="#ecfbff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="3" width="92" height="91" rx="26" fill="url(#depth)"/>
+  <rect x="3.5" y="3.5" width="89" height="86" rx="24.5" fill="url(#face)" stroke="url(#glint)" stroke-width="1.5"/>
+  <path d="M4.6 43V28Q4.6 5 28 5h40q18 0 22 17C64 11 42 57 4.6 62Z" fill="url(#fold)"/>
+  <g fill="none" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m25 33 16 15-16 15m24 0h21" stroke="#1135a6" stroke-opacity=".38" transform="translate(0 1.8)"/>
+    <path d="m25 32 16 15-16 15m24 0h21" stroke="white"/>
+  </g>
+</svg>

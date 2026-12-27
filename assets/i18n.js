@@ -24,6 +24,20 @@
         "Once you confirm, the other device can see up to the last 12 visible messages in this chat. You approve each new prompt here.":
           "با تأیید شما، دستگاه دیگر تا ۱۲ پیام اخیر این گفت‌وگو را می‌بیند. هر درخواست تازه را همین‌جا تأیید می‌کنید.",
         "Link a device": "اتصال دستگاه",
+        "Host connection": "روش اتصال به میزبان",
+        "Local network": "شبکهٔ محلی",
+        "Internet": "اینترنت",
+        "No local address found. Choose Internet or reconnect to Wi-Fi.":
+          "نشانی محلی پیدا نشد. «اینترنت» را انتخاب کنید یا دوباره به وای‌فای وصل شوید.",
+        "For different networks, keep the host online to approve each prompt. The relay sees IP addresses and connection times. Messages stay encrypted.":
+          "اگر شبکه‌ها متفاوت‌اند، میزبان باید برای تأیید هر درخواست آنلاین بماند. سرور واسط نشانی‌های آی‌پی و زمان اتصال را می‌بیند. پیام‌ها رمزگذاری می‌شوند.",
+        "Scan a code from the host. Keep it online to approve each prompt. For Internet links, the relay sees IP addresses and connection times. Messages stay encrypted.":
+          "کد میزبان را اسکن کنید. میزبان باید برای تأیید هر درخواست آنلاین بماند. در اتصال اینترنتی، سرور واسط نشانی‌های آی‌پی و زمان اتصال را می‌بیند. پیام‌ها رمزگذاری می‌شوند.",
+        "Internet links are unavailable in this version. Use a local code.":
+          "این نسخه از اتصال اینترنتی پشتیبانی نمی‌کند. از کد شبکهٔ محلی استفاده کنید.",
+        "Couldn’t link the devices. Check your Internet connection and try again.":
+          "دستگاه‌ها به هم وصل نشدند. اتصال اینترنت را بررسی و دوباره تلاش کنید.",
+        "Keep both devices online.": "هر دو دستگاه باید به اینترنت متصل بمانند.",
         "Connect both devices to the same trusted Wi-Fi. Keep the host open. Only this chat is shared. Your login stays on the host.":
           "هر دو دستگاه را به یک شبکهٔ وای‌فای مطمئن وصل کنید. برنامه روی میزبان باید باز بماند. فقط همین گفت‌وگو به اشتراک گذاشته می‌شود و اطلاعات ورود روی میزبان می‌ماند.",
         "Log in on another device": "ورود در دستگاه دیگر",
@@ -148,6 +162,20 @@
         "Once you confirm, the other device can see up to the last 12 visible messages in this chat. You approve each new prompt here.":
           "بعد موافقتك، يمكن للجهاز الآخر رؤية آخر 12 رسالة ظاهرة في هذه المحادثة. ستوافق هنا على كل طلب جديد.",
         "Link a device": "ربط جهاز",
+        "Host connection": "طريقة الاتصال بالمضيف",
+        "Local network": "الشبكة المحلية",
+        "Internet": "الإنترنت",
+        "No local address found. Choose Internet or reconnect to Wi-Fi.":
+          "لم يُعثر على عنوان محلي. اختر «الإنترنت» أو أعد الاتصال بشبكة Wi-Fi.",
+        "For different networks, keep the host online to approve each prompt. The relay sees IP addresses and connection times. Messages stay encrypted.":
+          "إذا اختلفت الشبكتان، أبقِ المضيف متصلًا للموافقة على كل طلب. يرى الخادم الوسيط عناوين IP وأوقات الاتصال. تبقى الرسائل مشفّرة.",
+        "Scan a code from the host. Keep it online to approve each prompt. For Internet links, the relay sees IP addresses and connection times. Messages stay encrypted.":
+          "امسح رمز المضيف وأبقِه متصلًا للموافقة على كل طلب. عند الربط عبر الإنترنت، يرى الخادم الوسيط عناوين IP وأوقات الاتصال. تبقى الرسائل مشفّرة.",
+        "Internet links are unavailable in this version. Use a local code.":
+          "هذا الإصدار لا يدعم الربط عبر الإنترنت. استخدم رمز الشبكة المحلية.",
+        "Couldn’t link the devices. Check your Internet connection and try again.":
+          "تعذّر ربط الجهازين. تحقّق من اتصالك بالإنترنت وحاول مجددًا.",
+        "Keep both devices online.": "أبقِ الجهازين متصلين بالإنترنت.",
         "Connect both devices to the same trusted Wi-Fi. Keep the host open. Only this chat is shared. Your login stays on the host.":
           "وصّل الجهازين بشبكة واي فاي موثوقة واحدة. أبقِ التطبيق مفتوحًا على المضيف. تتم مشاركة هذه المحادثة فقط، وتبقى بيانات تسجيل الدخول على المضيف.",
         "Log in on another device": "تسجيل الدخول على جهاز آخر",
@@ -271,6 +299,20 @@
         "Once you confirm, the other device can see up to the last 12 visible messages in this chat. You approve each new prompt here.":
           "Onayınızdan sonra diğer cihaz bu sohbette görünen son 12 mesajı görebilir. Her yeni isteği burada onaylarsınız.",
         "Link a device": "Cihaz bağla",
+        "Host connection": "Ana cihaz bağlantısı",
+        "Local network": "Yerel ağ",
+        "Internet": "İnternet",
+        "No local address found. Choose Internet or reconnect to Wi-Fi.":
+          "Yerel adres bulunamadı. İnternet’i seçin veya Wi-Fi ağına yeniden bağlanın.",
+        "For different networks, keep the host online to approve each prompt. The relay sees IP addresses and connection times. Messages stay encrypted.":
+          "Farklı ağlarda her isteği onaylamak için ana cihazı çevrimiçi tutun. Aracı sunucu IP adreslerini ve bağlantı zamanlarını görür. Mesajlar şifreli kalır.",
+        "Scan a code from the host. Keep it online to approve each prompt. For Internet links, the relay sees IP addresses and connection times. Messages stay encrypted.":
+          "Ana cihazdaki kodu tarayın. Her isteği onaylamak için bu cihazı çevrimiçi tutun. İnternet üzerinden bağlandığınızda aracı sunucu IP adreslerini ve bağlantı zamanlarını görür. Mesajlar şifreli kalır.",
+        "Internet links are unavailable in this version. Use a local code.":
+          "Bu sürüm İnternet bağlantısını desteklemiyor. Yerel ağ kodu kullanın.",
+        "Couldn’t link the devices. Check your Internet connection and try again.":
+          "Cihazlar bağlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+        "Keep both devices online.": "Her iki cihazı da çevrimiçi tutun.",
         "Connect both devices to the same trusted Wi-Fi. Keep the host open. Only this chat is shared. Your login stays on the host.":
           "İki cihazı da aynı güvenilir Wi-Fi ağına bağlayın. Ana cihazda uygulamayı açık tutun. Yalnızca bu sohbet paylaşılır. Oturumunuz ana cihazda kalır.",
         "Log in on another device": "Başka bir cihazda oturum aç",
@@ -396,6 +438,20 @@
         "Once you confirm, the other device can see up to the last 12 visible messages in this chat. You approve each new prompt here.":
           "Nach deiner Bestätigung sind die letzten 12 sichtbaren Nachrichten dieses Chats auf dem anderen Gerät zu sehen. Jede neue Anfrage gibst du hier frei.",
         "Link a device": "Gerät verbinden",
+        "Host connection": "Verbindung zum Host",
+        "Local network": "Lokales Netz",
+        "Internet": "Internet",
+        "No local address found. Choose Internet or reconnect to Wi-Fi.":
+          "Keine lokale Adresse gefunden. Wähle Internet oder verbinde dich erneut mit dem WLAN.",
+        "For different networks, keep the host online to approve each prompt. The relay sees IP addresses and connection times. Messages stay encrypted.":
+          "Bei getrennten Netzen muss der Host online bleiben, um jede Anfrage zu bestätigen. Der Vermittlungsserver sieht IP-Adressen und Verbindungszeiten. Nachrichten bleiben verschlüsselt.",
+        "Scan a code from the host. Keep it online to approve each prompt. For Internet links, the relay sees IP addresses and connection times. Messages stay encrypted.":
+          "Scanne den Code des Hosts. Er muss online bleiben, um jede Anfrage zu bestätigen. Bei Internetverbindungen sieht der Vermittlungsserver IP-Adressen und Verbindungszeiten. Nachrichten bleiben verschlüsselt.",
+        "Internet links are unavailable in this version. Use a local code.":
+          "Diese Version unterstützt keine Kopplung über das Internet. Verwende einen lokalen Code.",
+        "Couldn’t link the devices. Check your Internet connection and try again.":
+          "Geräte konnten nicht verbunden werden. Prüfe deine Internetverbindung und versuche es erneut.",
+        "Keep both devices online.": "Lass beide Geräte online.",
         "Connect both devices to the same trusted Wi-Fi. Keep the host open. Only this chat is shared. Your login stays on the host.":
           "Verbinde beide Geräte mit demselben vertrauenswürdigen WLAN. Lass die App auf dem Host geöffnet. Nur dieser Chat wird geteilt. Deine Anmeldung bleibt auf dem Host.",
         "Log in on another device": "Auf anderem Gerät anmelden",
@@ -526,6 +582,20 @@
         "Once you confirm, the other device can see up to the last 12 visible messages in this chat. You approve each new prompt here.":
           "Après confirmation, l’autre appareil verra les 12 derniers messages visibles de cette conversation. Vous approuverez chaque nouvelle demande ici.",
         "Link a device": "Associer un appareil",
+        "Host connection": "Connexion à l’hôte",
+        "Local network": "Réseau local",
+        "Internet": "Internet",
+        "No local address found. Choose Internet or reconnect to Wi-Fi.":
+          "Aucune adresse locale trouvée. Choisissez Internet ou reconnectez-vous au Wi-Fi.",
+        "For different networks, keep the host online to approve each prompt. The relay sees IP addresses and connection times. Messages stay encrypted.":
+          "Sur des réseaux différents, l’hôte doit rester en ligne pour approuver chaque demande. Le relais voit les adresses IP et les heures de connexion. Les messages restent chiffrés.",
+        "Scan a code from the host. Keep it online to approve each prompt. For Internet links, the relay sees IP addresses and connection times. Messages stay encrypted.":
+          "Scannez le code de l’hôte. Il doit rester en ligne pour approuver chaque demande. Sur Internet, le relais voit les adresses IP et les heures de connexion. Les messages restent chiffrés.",
+        "Internet links are unavailable in this version. Use a local code.":
+          "Cette version ne permet pas l’association via Internet. Utilisez un code local.",
+        "Couldn’t link the devices. Check your Internet connection and try again.":
+          "Impossible d’associer les appareils. Vérifiez votre connexion Internet et réessayez.",
+        "Keep both devices online.": "Gardez les deux appareils en ligne.",
         "Connect both devices to the same trusted Wi-Fi. Keep the host open. Only this chat is shared. Your login stays on the host.":
           "Connectez les deux appareils au même réseau Wi-Fi de confiance. Gardez l’application ouverte sur l’hôte. Seule cette conversation est partagée. Votre compte reste connecté sur l’hôte.",
         "Log in on another device": "Se connecter sur un autre appareil",
