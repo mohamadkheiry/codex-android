@@ -1,0 +1,311 @@
+/* Desktop supplies --box and --fg, the Android WebView supplies --sheet and --text. */
+#cslink-dialog {
+  --cslink-bg: var(--box, var(--sheet, #242424));
+  --cslink-fg: var(--fg, var(--text, #eee));
+  --cslink-soft: var(--muted, #c2c2c2);
+  --cslink-tint: var(--side, #303030);
+  --cslink-line: var(--edge, #444);
+  --cslink-accent: #8bc7ff;
+  --cslink-error: #ffb4a4;
+  position: fixed;
+  inset: 0;
+  width: min(27rem, 94vw);
+  max-width: 100vw;
+  max-height: 92vh;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--cslink-line);
+  border-radius: 22px;
+  background: var(--cslink-bg);
+  color: var(--cslink-fg);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 18px 70px #0003;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  -webkit-app-region: no-drag;
+}
+@supports (color: light-dark(black, white)) {
+  #cslink-dialog {
+    --cslink-accent: light-dark(#0867b9, #8bc7ff);
+    --cslink-error: light-dark(#b22e24, #ffb4a4);
+  }
+}
+#cslink-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#cslink-dialog::backdrop {
+  background: #0007;
+}
+#cslink-dialog > div {
+  padding: 0;
+}
+#cslink-dialog [hidden] {
+  display: none !important;
+}
+#cslink-dialog #cslink-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 4px 20px;
+}
+#cslink-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+#cslink-dialog #cslink-body {
+  padding: 0 20px 4px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#cslink-dialog p,
+#cslink-dialog #cslink-error,
+#cslink-hint {
+  font-size: 14px;
+  color: var(--cslink-soft);
+  margin: 0 0 14px;
+}
+#cslink-dialog #cslink-error {
+  margin: 6px 20px;
+  max-height: 20dvh;
+  overflow: auto;
+  color: var(--cslink-error);
+}
+#cslink-dialog #cslink-error:empty {
+  display: none;
+}
+#cslink-dialog button,
+#cslink-dialog select,
+#cslink-dialog textarea {
+  min-height: 48px;
+  padding: 0 14px;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: normal;
+  text-align: center;
+  border: 1px solid var(--cslink-line);
+  border-radius: 14px;
+  background: transparent;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#cslink-dialog button {
+  width: 100%;
+  cursor: pointer;
+  gap: 12px;
+}
+#cslink-dialog button:disabled {
+  opacity: .48;
+  cursor: default;
+}
+#cslink-dialog :focus-visible {
+  outline: 2px solid var(--cslink-accent);
+  outline-offset: -2px;
+}
+#cslink-dialog svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+#cslink-dialog .cslink-choice {
+  justify-content: start;
+  text-align: left;
+  min-height: 54px;
+  margin-bottom: 8px;
+}
+#cslink-dialog #cslink-cancel,
+#cslink-dialog #cslink-close {
+  border: none;
+  color: var(--cslink-soft);
+}
+#cslink-dialog #cslink-cancel {
+  width: auto;
+  margin: 0 20px 10px;
+}
+#cslink-dialog #cslink-close {
+  width: 48px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+#cslink-dialog :is(#cslink-host, #cslink-allow, #cslink-again, #cslink-send) {
+  border: 0;
+  background: var(--cslink-fg);
+  color: var(--cslink-bg);
+}
+#cslink-chat {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  margin: 12px 0 0;
+}
+#cslink-network {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--cslink-soft);
+  font-size: 14px;
+}
+#cslink-dialog #cslink-address {
+  min-width: 0;
+  max-width: 65%;
+  font-size: 16px;
+  padding: 0 6px;
+  border: 0;
+  background: var(--cslink-bg);
+}
+#cslink-divider {
+  color: var(--cslink-soft);
+  font-size: 13px;
+  margin: 4px 0 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cslink-line);
+}
+#cslink-code {
+  width: min(16rem, 100%);
+  aspect-ratio: 1;
+  background: white;
+  padding: 10px;
+  margin: 8px auto;
+  border-radius: 14px;
+}
+#cslink-qr {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+#cslink-pin {
+  background: var(--cslink-tint);
+  padding: 14px 0 14px .16em;
+  text-align: center;
+  font: 600 clamp(28px, 8vw, 36px)/1.3 monospace;
+  letter-spacing: .16em;
+  border-radius: 14px;
+}
+#cslink-timer {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--cslink-accent);
+  margin: 8px 0 14px;
+}
+#cslink-dialog[data-phase="linked"] {
+  width: min(36rem, 94vw);
+  height: 78dvh;
+}
+#cslink-dialog[data-phase="linked"] #cslink-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+#cslink-log {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 48px;
+}
+#cslink-log > div {
+  white-space: pre-wrap;
+  margin: 10px 0;
+}
+#cslink-log [data-role="user"] {
+  width: fit-content;
+  max-width: 90%;
+  margin-left: auto;
+  border-radius: 16px;
+  background: var(--cslink-tint);
+  padding: 9px 14px;
+}
+#cslink-hint {
+  margin: 8px 0;
+  max-height: 18dvh;
+  overflow: auto;
+}
+#cslink-hint[data-role="error"] {
+  color: var(--cslink-error);
+}
+#cslink-composer {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  border: 1px solid var(--cslink-line);
+  border-radius: 22px;
+  gap: 4px;
+  padding: 5px;
+}
+#cslink-dialog #cslink-input {
+  flex: 1;
+  min-width: 0;
+  max-height: 22dvh;
+  font-size: 16px;
+  font-weight: normal;
+  white-space: pre-wrap;
+  text-align: start;
+  padding: 12px 8px;
+  border: none;
+  resize: none;
+  field-sizing: content;
+  touch-action: auto;
+}
+#cslink-dialog #cslink-send {
+  flex: none;
+  width: 48px;
+  border-radius: 50%;
+}
+@media (hover: hover) and (pointer: fine) {
+  #cslink-dialog button:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 40px #8882;
+  }
+}
+#cslink-dialog button:active:not(:disabled) {
+  box-shadow: inset 0 0 0 40px #8884;
+}
+@media (max-width: 520px) {
+  #cslink-dialog[open] {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 96dvh;
+    margin: 0 auto;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #cslink-dialog[open][data-phase="linked"] {
+    height: 96dvh;
+    padding-bottom: 0;
+  }
+}
+@media (max-height: 460px) {
+  #cslink-dialog[open] {
+    max-height: 100dvh;
+    border-radius: 12px;
+  }
+  #cslink-dialog[open][data-phase="linked"] {
+    height: 100dvh;
+  }
+  #cslink-dialog #cslink-head {
+    padding-block: 0;
+  }
+  #cslink-dialog #cslink-cancel {
+    margin-bottom: 0;
+  }
+  #cslink-code {
+    width: min(13rem, 100%);
+  }
+}

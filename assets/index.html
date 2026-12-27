@@ -9,23 +9,29 @@
     <meta name="theme-color" content="#171717" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; img-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Codex Studio</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="link-ui.css" />
+    <link rel="stylesheet" href="session-link.css" />
+    <script defer src="qr-lib.js"></script>
+    <script defer src="link-ui.js"></script>
+    <script defer src="session-link.js"></script>
     <script defer src="app.js"></script>
   </head>
-  <body>
+  <body class="signed-out">
     <header>
-      <button id="menu" aria-label="Chat history" data-icon="panel"></button>
+      <button id="menu" aria-label="Chat history" data-icon="panel" hidden></button>
       <div id="heading">
         <strong id="title" dir="auto">Codex Studio</strong>
         <small id="projectCaption" hidden>
           <i data-icon="folder"></i><bdi></bdi>
         </small>
       </div>
-      <button id="account">Starting…</button>
-      <button id="new" data-icon="new" aria-label="New chat"></button>
+      <button id="account" hidden>Starting…</button>
+      <button id="device" data-icon="qr" aria-label="Link devices" hidden></button>
+      <button id="new" data-icon="new" aria-label="New chat" hidden></button>
     </header>
     <main>
       <section id="welcome">
@@ -37,7 +43,7 @@
         <p id="subtitle">
           Open a project, review edits and run commands on your phone.
         </p>
-        <button id="workspace">
+        <button id="workspace" hidden>
           <i data-icon="folder"></i><bdi>Open project</bdi><i data-icon="down"></i>
         </button>
         <small id="projectHint" hidden>
@@ -47,7 +53,7 @@
       <div id="log" role="log" aria-label="Messages" hidden></div>
       <div id="busy" hidden><span class="pulse"></span>Working…</div>
     </main>
-    <section id="suggestions">
+    <section id="suggestions" hidden>
       <button
         data-icon="code"
         data-prompt="Write a small, self-contained script that "
@@ -70,13 +76,14 @@
     <footer>
       <section id="onboarding">
         <button id="login" disabled>Continue with ChatGPT</button>
+        <button id="linkLogin" data-icon="qr">Link another device</button>
         <button id="apikey" disabled>Use an API key</button>
       </section>
       <aside id="notice" role="status" hidden>
         <span dir="auto"></span
         ><button aria-label="Dismiss" data-icon="close"></button>
       </aside>
-      <div id="composer">
+      <div id="composer" hidden>
         <button id="file" hidden></button>
         <textarea
           dir="auto"

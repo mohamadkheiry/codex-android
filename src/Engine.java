@@ -179,7 +179,7 @@ final class Engine implements Closeable {
     new Thread(this::read, "studio-rpc").start();
     call("initialize",
         obj("clientInfo",
-            obj("name", "codex_android_community", "title", "Codex Studio", "version", "0.2.0"),
+            obj("name", "codex_android_community", "title", "Codex Studio", "version", "0.3.0"),
             "capabilities", obj("experimentalApi", true)));
     send(obj("method", "initialized"));
     ready = true;

@@ -7,6 +7,8 @@ const create = (name, cls, value) => {
   return n;
 };
 const paths = {
+  qr: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3M14 21h3M21 20v1",
+  unlink: "M3 3l18 18M10 14a5 5 0 0 1-7-7m7 13a5 5 0 0 1-7-7M14 4a5 5 0 0 1 7 7M14 10l3-3M7 17l3-3",
   panel: "M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 4v16",
   new: "M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M10 14l1-4 8-8 3 3-8 8z",
   plus: "M12 4v16M4 12h16",
@@ -81,6 +83,7 @@ dialog.addEventListener("click", (e) => {
     closeSheet();
 });
 window.backAction = () => {
+  if (window.StudioSession.back()) return true;
   if (review.open) {
     decide(false);
     return true;
@@ -147,7 +150,7 @@ function sign() {
     });
   }
   help(
-    "Independent Android client · 0.2.0\nCodex CLI 0.180.0 runs on this device. Model requests require internet.",
+    "Independent Android client · 0.3.0\nCodex CLI 0.180.0 runs on this device. Model requests require internet.",
   );
 }
 function chooseProject() {
@@ -339,6 +342,7 @@ function paint() {
     "#menu",
     "#new",
     "#account",
+    "#device",
     "#workspace",
     "#composer",
   ])
@@ -361,6 +365,7 @@ function paint() {
     log.hidden = true;
   }
   $("#account").textContent = connected ? account || "Sign in" : "Starting…";
+  $("#device").disabled = working && !$("#device").classList.contains("linked");
   $("#state").textContent = connected
     ? fixture
       ? "Local test provider"
@@ -386,6 +391,7 @@ function paint() {
 }
 function reset() {
   if (working) return;
+  window.StudioSession.stop();
   closeSheet();
   id = "";
   file = null;
@@ -529,6 +535,7 @@ function tune() {
 }
 function append(who, text, ref) {
   const el = create("article", who);
+  el.message = text;
   el.dir = "auto";
   el.dataset.id = ref || "";
   el.textContent = text;
@@ -537,6 +544,7 @@ function append(who, text, ref) {
   return el;
 }
 function render(el, text) {
+  el.message = text;
   el.replaceChildren();
   const fence = new RegExp("\\x60{3}([^\\n]*)\\n([\\s\\S]*?)\\x60{3}", "g");
   let last = 0;
@@ -590,6 +598,7 @@ function send() {
       ? "\n\n--- Attached text file: " + file.name + " ---\n" + file.text
       : "");
   working = true;
+  window.StudioSession.relay("user",draft);
   replied = false;
   notice("");
   pendingMessage = append("user", draft + (file ? "\n📎 " + file.name : ""));
@@ -601,6 +610,7 @@ function send() {
   post("send", { id, text, model: active.id, level, fast });
 }
 function finish(reason) {
+  if (working) window.StudioSession.relay(reason?"error":"status",reason?"The host could not complete this request. Check the host.":"Ready");
   closeReview();
   if (reason && working && !replied && !input.value && !file) {
     pendingMessage?.remove();
@@ -614,8 +624,46 @@ function finish(reason) {
   draft = "";
   notice(reason);
 }
+const pairRequests = new Map();
+let sequence = 0;
+function pairTransport(body) {
+  return new Promise((resolve,reject) => {
+    const seq = ++sequence;
+    const timeout = setTimeout(() => {
+      pairRequests.delete(seq);
+      reject(Error("Device link timed out."));
+    },25000);
+    pairRequests.set(seq, result => {
+      clearTimeout(timeout);
+      pairRequests.delete(seq);
+      resolve(result);
+    });
+    post("pair", {seq, body});
+  });
+}
+$("#linkLogin").onclick = $("#device").onclick = () => window.StudioSession.open({
+  title: id ? $("#title").textContent : "New chat",
+  canHost: !!(account && active && connected && !working),
+  transport: pairTransport,
+  available: () => !!(connected && account && active && !working && !file && !input.value && !review.open && !dialog.open),
+  mark: linked => {
+    const control = $("#device");
+    control.classList.toggle("linked",linked);
+    control.setAttribute("aria-label",linked?"Disconnect device":"Link devices");
+    control.replaceChildren(icon(linked?"unlink":"qr"));
+    paint();
+  },
+  submit: text => {input.value = text; send();},
+  snapshot: () => Array.from(log.querySelectorAll("article.user,article.assistant"), el => ({
+    role: el.classList.contains("user")?"user":"assistant",
+    text: (el.message || "").replace(/\n📎 [^\n]*$/,""),
+  })),
+});
 window.receive = ({ event, data }) => {
   switch (event) {
+    case "pair":
+      pairRequests.get(data.seq)?.(data.result);
+      return;
     case "ready":
       fixture = data.test;
       connected = true;
@@ -623,6 +671,7 @@ window.receive = ({ event, data }) => {
       break;
     case "account":
       if (account && !data) {
+        window.StudioSession.stop();
         decide(false);
         reset();
       }
@@ -685,8 +734,13 @@ window.receive = ({ event, data }) => {
       let last = log.lastElementChild;
       if (!last || last.dataset.id !== data.id)
         last = append("assistant", "", data.id);
-      if (event === "delta") last.append(document.createTextNode(data.text));
-      else render(last, data.text);
+      if (event === "delta") {
+        last.message += data.text;
+        last.append(document.createTextNode(data.text));
+      } else {
+        render(last, data.text);
+        window.StudioSession.relay("assistant",data.text);
+      }
       replied = true;
       if (follow) down();
       break;
@@ -695,6 +749,7 @@ window.receive = ({ event, data }) => {
       notice(data);
       break;
     case "offline":
+      if (account) window.StudioSession.stop();
       connected = false;
       finish(data);
       break;

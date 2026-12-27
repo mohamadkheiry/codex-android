@@ -2,13 +2,19 @@
 
 An independent Android client with the Codex CLI bundled in the APK. The app starts Codex in its own private storage. You can use the phone on its own.
 
-**[Download the Android phone APK](https://github.com/mohamadkheiry/codex-android/releases/download/v0.2.0/Codex-Android-arm64.apk)** · [All builds and checksums](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.2.0) · [Desktop and web](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.1.2)
+[Android releases](https://github.com/mohamadkheiry/codex-android/releases) · [Desktop releases](https://github.com/mohamadkheiry/codex/releases) · [QR pairing guide](LINK-DEVICES.md)
 
 <div dir="rtl" lang="fa">
 
 ## نصب روی گوشی
 
 فایل **Codex-Android-arm64.apk** را روی گوشی ۶۴ بیتی اندرویدی نصب کنید. برنامه را باز کنید و **Continue with ChatGPT** را بزنید. اگر کد ورود نمایش داده شد، آن را فقط در صفحهٔ رسمی ورود OpenAI وارد کنید و به برنامه برگردید. برای استفاده، اینترنت و حساب دارای دسترسی لازم است. به نصب Termux، رایانه، ترمینال یا تنظیم سرور نیاز ندارید.
+
+### اتصال از طریق QR
+
+در نسخهٔ ۰٫۳٫۰ اندروید و ۰٫۲٫۰ ویندوز، هر دو دستگاه را به یک شبکهٔ خصوصی وصل کنید. در برنامهٔ Studio روی دستگاه میزبان گفت‌وگو را باز کنید و از نماد QR یا **Link devices** گزینهٔ **Log in on another device** را بزنید. روی گوشی حتی پیش از ورود می‌توانید **Link another device** و سپس **Scan QR code** را انتخاب کنید. اگر دوربین ندارید از **Open QR image** استفاده کنید.
+
+اگر عدد شش‌رقمی روی دو دستگاه یکی است، روی میزبان **Codes match · Allow** را بزنید. دستگاه دوم گزیده‌ای از ۱۲ پیام اخیر و پیام‌های جدید همان چت را می‌بیند. هر درخواست را روی میزبان تأیید کنید. میزبان باید روشن بماند. QR تا دو دقیقه و اتصال تا ۳۰ دقیقه اعتبار دارد. اطلاعات ورود حساب روی میزبان باقی می‌ماند.
 
 ### کار با پروژه
 
@@ -32,6 +38,10 @@ An independent Android client with the Codex CLI bundled in the APK. The app sta
 
 The app needs internet access and an eligible account for model responses. There is no separate Termux installation, desktop connection, terminal command, server address or runtime download. This community project is independent of OpenAI.
 
+## [Link a chat to a second device](LINK-DEVICES.md)
+
+The QR scanner works locally. Camera access is optional and is requested when you start a scan. The image picker works without camera access. The prebuilt QR library and license notices are in `assets`. To regenerate the JavaScript, run `npm ci` and `npm run build` inside `qr`.
+
 ## Using Studio
 
 - Send a message, interrupt a turn, reopen a recent conversation, or start a new one.
@@ -39,7 +49,7 @@ The app needs internet access and an eligible account for model responses. There
 - Attach one UTF-8 text file up to 120 KB using **+**. The next message sends its contents to the model. Save a returned code block using the Android document picker. Review generated code before using it.
 - Conversations and CLI credentials are kept in app-private storage. Signing out leaves local conversations on the device. Clear app data in Android settings to remove them. Keep a copy of any exported work.
 - Use **Open project** to select a folder with the Android document picker. Codex may read eligible project files and send their text to the model. Select only a trusted folder without secrets. The shield lets you change or disconnect it. Android can remember the grant across launches. Revoking the grant does not remove previously shared messages.
-- Chats are local to the selected folder. There is no desktop session sync. Android may interrupt a turn if the app is killed in the background.
+- Chats remain local to the selected folder. QR links share text from the current chat temporarily. Android may interrupt a turn or a link if the app is killed in the background.
 
 ## Project actions in 0.2.0
 
@@ -59,7 +69,7 @@ Available Android utilities are `pwd`, `ls`, `find`, `cat`, `grep`, `head`, `tai
 
 ## How it works
 
-The APK contains local HTML, CSS and JavaScript for the interface, an Android activity and a Java adapter for the Codex app-server protocol over standard input and output. The main WebView loads only packaged content. The CLI starts as an app-private child process. Android Storage Access Framework grants access to the selected tree. The app requests only the internet permission. Project tools are registered with the CLI for folder chats, and bound to the active thread and turn. Utilities run from Android Toybox with validated arguments. Script execution uses the bundled [MicroPython WebAssembly port](https://github.com/micropython/micropython/tree/v1.29.0/ports/webassembly) and the device WebView. The build downloads and verifies the pinned MicroPython package and bundles its license.
+The APK contains local HTML, CSS and JavaScript for the interface, an Android activity and a Java adapter for the Codex app-server protocol over standard input and output. The main WebView loads only packaged content. The CLI starts as an app-private child process. Android Storage Access Framework grants access to the selected tree. The app declares internet access and optional camera permission for pairing. Project tools are registered with the CLI for folder chats, and bound to the active thread and turn. Utilities run from Android Toybox with validated arguments. Script execution uses the bundled [MicroPython WebAssembly port](https://github.com/micropython/micropython/tree/v1.29.0/ports/webassembly) and the device WebView. The build downloads and verifies the pinned MicroPython package and bundles its license.
 
 The Android binaries come from the [Termux Codex package](https://github.com/termux/termux-packages/tree/master/packages/codex) and [OpenSSL package](https://github.com/termux/termux-packages/tree/master/packages/openssl). See [native.lock.json](native.lock.json) for exact versions, archive paths and SHA-256 checksums. The build downloads and verifies these archives on the build machine, then bundles only the standalone executable and two libraries. If the rolling repository no longer carries a version, set `CODEX_DEB_DIR` to a directory of the pinned archives with colons in filenames replaced by underscores.
 

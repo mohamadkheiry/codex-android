@@ -253,6 +253,16 @@ footer {
 #login:active {
   background: #c9c9c9;
 }
+#linkLogin {
+  margin-top: 10px;
+  background: #292929;
+  border: 1px solid #474747;
+  gap: 9px;
+}
+#device.linked {
+  color: #58afff;
+  background: #14324a;
+}
 #apikey {
   color: #c9c9c9;
   margin-top: 6px;

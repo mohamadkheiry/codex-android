@@ -1,0 +1,15 @@
+dialog.studio-pair-modal {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(92vw,400px);
+  max-width:94vw;max-height:88dvh;overflow:auto;padding:21px;border-radius:22px;
+  background:var(--paper,var(--sheet));color:var(--fg,var(--text));border:1px solid var(--edge);
+  box-shadow:0 12px 64px #0004;line-height:1.55;text-align:left;
+}
+.studio-pair-modal::backdrop {background:#0009}
+.studio-pair-modal h2 {color:inherit; font-size:19px;font-weight:600;margin:0 0 12px;padding:0;display:block;}
+.studio-pair-modal p {font-size:14px;opacity:.76;line-height:1.5;margin:10px 0 16px}
+.studio-pair-modal video {width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:#111;max-height:46dvh}
+.studio-pair-modal pre {max-height:40dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:var(--hover);padding:14px;border-radius:12px;unicode-bidi:plaintext}
+.studio-pair-modal button {border-radius:24px;padding:0 16px;min-height:48px;display:flex;align-items:center;justify-content:center;flex:1;background:var(--hover);color:inherit;font-size:15px;width:100%;margin-top:8px;white-space:normal;}
+.studio-pair-modal .pair-primary {background:#1683ed;color:white;}
+.pair-decisions{display:flex;gap:8px}
+.studio-pair-modal [hidden]{display:none}

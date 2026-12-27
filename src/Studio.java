@@ -21,6 +21,10 @@ import org.json.*;
 public final class Studio extends Activity {
   private WebView view;
   private Engine engine;
+  private PairLink link;
+  private PermissionRequest camera;
+  private ValueCallback<Uri[]> imagePicker;
+  private static final int CAMERA = 61, IMAGE = 62;
   private final ExecutorService io = Executors.newSingleThreadExecutor();
   private String saveText;
   private AlertDialog login;
@@ -54,6 +58,41 @@ public final class Studio extends Activity {
     s.setAllowContentAccess(false);
     s.setBlockNetworkLoads(true);
     s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    link = new PairLink(getPackageName().endsWith(".fixture"));
+    view.setWebChromeClient(new WebChromeClient() {
+      @Override public void onPermissionRequest(PermissionRequest r) {
+        String[] wanted = r.getResources();
+        if (camera != null || !(SITE + "index.html").equals(view.getUrl()) ||
+            !"https".equals(r.getOrigin().getScheme()) ||
+            !"studio.invalid".equals(r.getOrigin().getEncodedAuthority()) ||
+            wanted.length != 1 || !PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(wanted[0])) {
+          r.deny();
+          return;
+        }
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+          r.grant(wanted);
+        } else {
+          camera = r;
+          requestPermissions(new String[]{android.Manifest.permission.CAMERA}, CAMERA);
+        }
+      }
+      @Override public void onPermissionRequestCanceled(PermissionRequest r) {
+        if (camera == r) camera = null;
+      }
+      @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> result,
+          FileChooserParams params) {
+        if (imagePicker != null || w != view || !(SITE + "index.html").equals(w.getUrl())) return false;
+        imagePicker = result;
+        try {
+          startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+              .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), IMAGE);
+        } catch (ActivityNotFoundException e) {
+          imagePicker = null;
+          result.onReceiveValue(null);
+        }
+        return true;
+      }
+    });
     s.setCacheMode(WebSettings.LOAD_NO_CACHE);
     view.setWebViewClient(new WebViewClient() {
       @Override
@@ -71,9 +110,14 @@ public final class Studio extends Activity {
               mime = "text/html";
               break;
             case "app.js":
+            case "qr-lib.js":
+            case "session-link.js":
+            case "link-ui.js":
               mime = "text/javascript";
               break;
             case "style.css":
+            case "session-link.css":
+            case "link-ui.css":
               mime = "text/css";
               break;
             default:
@@ -106,6 +150,16 @@ public final class Studio extends Activity {
         try {
           JSONObject msg = new JSONObject(raw);
           switch (msg.getString("cmd")) {
+            case "pair":
+              JSONObject response;
+              try {
+                response = link.action(msg.getJSONObject("body"));
+              } catch (Exception e) {
+                link.close();
+                response = Engine.obj("phase", "closed", "error", "Could not connect to this device.");
+              }
+              emit("pair", Engine.obj("seq", msg.getInt("seq"), "result", response));
+              break;
             case "chooseProject":
               runOnUiThread(() -> {
                 if (!engine.canSwitch()) return;
@@ -254,8 +308,28 @@ public final class Studio extends Activity {
   }
 
   @Override
+  public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+    super.onRequestPermissionsResult(code, permissions, results);
+    if (code == CAMERA && camera != null) {
+      PermissionRequest r = camera;
+      camera = null;
+      if (results.length == 1 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        r.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+      else r.deny();
+    }
+  }
+  @Override
   protected void onActivityResult(int request, int result, Intent intent) {
     super.onActivityResult(request, result, intent);
+    if (request == IMAGE) {
+      Uri image = result == RESULT_OK && intent != null ? intent.getData() : null;
+      ValueCallback<Uri[]> cb = imagePicker;
+      imagePicker = null;
+      if (cb != null)
+        cb.onReceiveValue(image != null && "content".equals(image.getScheme())
+            ? new Uri[] {image} : null);
+      return;
+    }
     String content = saveText;
     saveText = null;
     if (result != RESULT_OK || intent == null || intent.getData() == null)
@@ -318,6 +392,11 @@ public final class Studio extends Activity {
   }
   @Override
   protected void onDestroy() {
+    link.close();
+    if (camera != null) camera.deny();
+    if (imagePicker != null) imagePicker.onReceiveValue(null);
+    imagePicker = null;
+    camera = null;
     engine.close();
     io.shutdownNow();
     closeLogin();
