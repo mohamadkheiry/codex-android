@@ -2,7 +2,7 @@ dialog.studio-pair-modal {
   position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(92vw,400px);
   max-width:94vw;max-height:88dvh;overflow:auto;padding:21px;border-radius:22px;
   background:var(--paper,var(--sheet));color:var(--fg,var(--text));border:1px solid var(--edge);
-  box-shadow:0 12px 64px #0004;line-height:1.55;text-align:left;
+  box-shadow:0 12px 64px #0004;line-height:1.55;text-align:start;
 }
 .studio-pair-modal::backdrop {background:#0009}
 .studio-pair-modal h2 {color:inherit; font-size:19px;font-weight:600;margin:0 0 12px;padding:0;display:block;}

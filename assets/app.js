@@ -1,4 +1,5 @@
 "use strict";
+const words = window.AndroidWords, tr = words.get;
 const $ = (s) => document.querySelector(s);
 const create = (name, cls, value) => {
   const n = document.createElement(name);
@@ -7,6 +8,7 @@ const create = (name, cls, value) => {
   return n;
 };
 const paths = {
+  globe: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c5 5 5 15 0 20M12 2c-5 5-5 15 0 20",
   qr: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM21 14v3M14 21h3M21 20v1",
   unlink: "M3 3l18 18M10 14a5 5 0 0 1-7-7m7 13a5 5 0 0 1-7-7M14 4a5 5 0 0 1 7 7M14 10l3-3M7 17l3-3",
   panel: "M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 4v16",
@@ -49,6 +51,7 @@ const dialog = $("#sheet"),
   input = $("#input"),
   log = $("#log");
 let connected = false,
+  offline = false,
   account = "",
   project = "",
   pendingReview = null,
@@ -65,14 +68,72 @@ let draft = "",
   lastFile = null,
   pendingMessage = null,
   replied = false;
+let lastNotice = "";
 function notice(message) {
-  $("#notice span").textContent = message;
+  lastNotice = message || "";
+  $("#notice span").textContent = words.message(lastNotice);
   $("#notice").hidden = !message;
 }
 $("#notice button").onclick = () => notice("");
+// Capture only the explicitly marked chrome in the local template. Names,
+// transcripts, code and drafts never take part in the language lookup.
+const labels = [
+  "h1", "#subtitle", "#projectHint", "#busy span:last-child", "#login",
+  "#linkLogin span", "#apikey", "#reject", "#suggestions button span",
+].flatMap((selector) => [...document.querySelectorAll(selector)])
+  .map((node) => [node, node.textContent.trim()]);
+const accessible = [...document.querySelectorAll("[aria-label]")]
+  .map((node) => [node, node.getAttribute("aria-label")]);
+const prompts = [...document.querySelectorAll("[data-prompt]")]
+  .map((node) => [node, node.dataset.prompt]);
+function languageButton(node) {
+  const { languages, lang } = window.StudioI18n;
+  const name = languages[lang];
+  const label = node.querySelector("span");
+  label.lang = lang;
+  label.textContent = name;
+  node.setAttribute("aria-label", tr("Language") + " · " + name);
+  node.title = tr("Language") + " · " + name;
+}
+function applyLanguage() {
+  labels.forEach(([node, text]) => (node.textContent = tr(text)));
+  accessible.forEach(([node, label]) => node.setAttribute("aria-label", tr(label)));
+  prompts.forEach(([node, prompt]) => (node.dataset.prompt = tr(prompt)));
+  input.placeholder = tr("Ask Codex anything");
+  languageButton($("#language"));
+  log.querySelectorAll("[data-save]").forEach((b) => {
+    b.querySelector("span").textContent = tr("Save") + " " + b.dataset.save;
+  });
+  log.querySelectorAll("details.activity").forEach(localizeActivity);
+  notice(lastNotice);
+  paint();
+  resize();
+  post("language", { lang: window.StudioI18n.lang });
+}
+function languages(fromAccount) {
+  sheet("Language");
+  const i18n = window.StudioI18n;
+  for (const [lang, name] of Object.entries(i18n.languages)) {
+    const current = lang === i18n.lang;
+    const select = item(name, () => {
+      words.set(lang);
+      applyLanguage();
+      if (fromAccount) {
+        sign();
+        $("#accountLanguage").focus({ preventScroll: true });
+      } else {
+        closeSheet();
+      }
+    }, current ? "check" : null, current ? "active" : "");
+    select.dataset.lang = lang;
+    select.lang = lang;
+    select.setAttribute("aria-pressed", String(current));
+  }
+}
+$("#language").onclick = () => languages(false);
 function sheet(title) {
   content.replaceChildren();
-  $(".sheet-header strong").textContent = title;
+  $(".sheet-header strong").textContent = tr(title);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -109,10 +170,14 @@ function item(label, fn, ico, cls) {
   return b;
 }
 function help(text) {
-  content.append(create("p", "", text));
+  content.append(create("p", "", tr(text)));
 }
 function sign() {
   sheet(account ? "Account" : "Sign in to Codex");
+  const language = item("", () => languages(true), "globe");
+  language.id = "accountLanguage";
+  languageButton(language);
+  language.insertBefore(create("b", "", tr("Language")), language.lastChild);
   if (!connected) {
     help(
       "Codex is starting on this device. If it cannot start, close this app and reopen it.",
@@ -121,12 +186,11 @@ function sign() {
   }
   if (account) {
     help(
-      "Connected with " +
-        account +
-        ". Conversations are stored on this device.",
+      tr("Connected with {account}. Conversations are stored on this device.")
+        .replace("{account}", () => tr(account)),
     );
     if (!fixture)
-      item("Sign out", () => {
+      item(tr("Sign out"), () => {
         post("logout");
         closeSheet();
       });
@@ -135,7 +199,7 @@ function sign() {
       "Use your ChatGPT account to start a conversation. A code will appear here. Enter it only in the official browser sign-in page.",
     );
     item(
-      "Continue with ChatGPT",
+      tr("Continue with ChatGPT"),
       () => {
         closeSheet();
         notice("Requesting a sign-in code…");
@@ -144,13 +208,13 @@ function sign() {
       null,
       "primary",
     );
-    item("Use an API key", () => {
+    item(tr("Use an API key"), () => {
       closeSheet();
       post("key");
     });
   }
   help(
-    "Independent Android client · 0.3.0\nCodex CLI 0.180.0 runs on this device. Model requests require internet.",
+    "Independent Android client · 0.4.0\nCodex CLI 0.180.0 runs on this device. Model requests require internet.",
   );
 }
 function chooseProject() {
@@ -166,11 +230,11 @@ function info() {
     label.append(icon("folder"), create("bdi", "", project));
     content.append(label);
   }
-  item(project ? "Change folder" : "Open project", chooseProject, "folder").id =
+  item(tr(project ? "Change folder" : "Open project"), chooseProject, "folder").id =
     "chooseProject";
   if (project)
     item(
-      "Disconnect folder",
+      tr("Disconnect folder"),
       () => {
         if (working || pendingReview) return;
         closeSheet();
@@ -178,7 +242,7 @@ function info() {
       },
       "close",
     ).id = "leaveProject";
-  content.append(create("h3", "", "Folder access"));
+  content.append(create("h3", "", tr("Folder access")));
   help(
     "Codex can read files in the selected folder and send their contents to the model. You review each edit before it is saved to your project.",
   );
@@ -186,7 +250,7 @@ function info() {
     "Approved commands run on a temporary copy with Android tools. No Termux setup is needed. Chats stay on this device and don’t sync with desktop.",
   );
   item(
-    "Attach a text file",
+    tr("Attach a text file"),
     () => {
       closeSheet();
       post("pick");
@@ -194,6 +258,33 @@ function info() {
     "plus",
   );
   help("Attach a UTF-8 file up to 120 KB to your next message. Tap Save on a code block to export it.");
+}
+function localizeActivity(trace) {
+  const { title, detail, status } = trace.activity;
+  const summary = trace.querySelector("summary bdi");
+  const pre = trace.querySelector("pre");
+  const operation = /^(List|Read|Edit|Create) (.+)$/s.exec(title);
+  summary.textContent = operation ? tr(operation[1]) + " " + operation[2]
+    : title === "Project" ? tr(title) : title;
+  pre.textContent = detail || tr("Working…");
+  pre.dir = "ltr";
+  if (window.StudioI18n.lang === "en") return;
+  let label;
+  if (!detail || status === "running") label = tr(detail || "Working…");
+  else if (/^Exit code: -?\d+\n/.test(detail)) {
+    // The following lines are process output. Preserve every byte of text.
+    pre.textContent = detail.replace(/^Exit code: (-?\d+)\n/, (_, n) =>
+      tr("Exit code") + " " + words.number(n) + "\n");
+  } else if (status === "error") label = words.message(detail);
+  else if (operation?.[1] === "Read" && /^\d+ characters$/.test(detail))
+    label = words.number(detail.split(" ")[0]) + " " + tr("characters");
+  else if (operation?.[1] === "List" && detail === "(empty folder)") label = tr(detail);
+  else if (["Edit", "Create"].includes(operation?.[1]))
+    label = detail.replace(/^(Created|Updated|Unchanged) /, (_, verb) => tr(verb) + " ");
+  if (label) {
+    pre.dir = "auto";
+    pre.textContent = label;
+  }
 }
 function activity({ title, detail, status }) {
   const main = $("main");
@@ -211,7 +302,9 @@ function activity({ title, detail, status }) {
     create("bdi", "", title),
     icon("down"),
   );
-  trace.replaceChildren(summary, create("pre", "", detail || "Working…"));
+  trace.activity = { title, detail, status };
+  trace.replaceChildren(summary, create("pre"));
+  localizeActivity(trace);
   if (!trace.isConnected) log.append(trace);
   if (follow) down();
 }
@@ -233,13 +326,13 @@ function showDiff(pre, before, after) {
     const text = rows.map((row) => mark + " " + row).join("");
     pre.append(create("span", cls, text));
     if (!text.endsWith("\n"))
-      pre.append(create("span", "context", "  No newline at end of file"));
+      pre.append(create("span", "context", "  " + tr("No newline at end of file")));
   };
   if (!old.length && !next.length) {
-    pre.textContent = "Empty file";
+    pre.textContent = tr("Empty file");
     return;
   }
-  pre.append(create("span", "location", "Line " + (from + 1)));
+  pre.append(create("span", "location", tr("Line") + " " + words.number(from + 1)));
   block("context", " ", old.slice(from, start));
   block("removed", "−", old.slice(start, end));
   block("added", "+", next.slice(start, stop));
@@ -280,8 +373,8 @@ function requestReview(data) {
   try {
     closeSheet();
     const action = command ? "Run command" : data.before === null ? "Create file" : "Apply edit";
-    $("#reviewTitle").textContent = action + "?";
-    $("#approve").textContent = action;
+    $("#reviewTitle").textContent = tr(action + "?");
+    $("#approve").textContent = tr(action);
     $(".review-project bdi").textContent = project;
     $("#reviewPath").hidden = command;
     $("#reviewPath").textContent = command ? "" : data.path;
@@ -289,9 +382,9 @@ function requestReview(data) {
     pre.replaceChildren();
     if (command) pre.textContent = data.command;
     else showDiff(pre, data.before, data.after);
-    $("#reviewInfo").textContent = command
+    $("#reviewInfo").textContent = tr(command
       ? "Runs once on a temporary copy. Output is shared with Codex."
-      : "This saves the change directly to your project.";
+      : "This saves the change directly to your project.");
     review.showModal();
     $("#reviewBody").scrollTop = 0;
   } catch {
@@ -316,11 +409,11 @@ review.addEventListener("click", (e) => {
 function history() {
   if (working) return;
   sheet("Chats on this device");
-  item("New chat", reset, "new");
+  item(tr("New chat"), reset, "new");
   if (!entries.length) help("Your recent conversations will appear here.");
   entries.forEach((t) =>
     item(
-      t.title || "New chat",
+      t.title || tr("New chat"),
       () => {
         closeSheet();
         post("open", { id: t.id });
@@ -331,6 +424,7 @@ function history() {
   );
 }
 function resize() {
+  input.dir = input.value ? "auto" : document.documentElement.dir;
   input.style.height = "auto";
   input.style.height = Math.max(60, input.scrollHeight + 2) + "px";
 }
@@ -341,7 +435,6 @@ function paint() {
   for (const selector of [
     "#menu",
     "#new",
-    "#account",
     "#device",
     "#workspace",
     "#composer",
@@ -351,7 +444,13 @@ function paint() {
   $("#send").disabled =
     !working && (!connected || !input.value.trim() || !active);
   $("#send").replaceChildren(icon(working ? "stop" : "up"));
-  $("#send").setAttribute("aria-label", working ? "Stop" : "Send");
+  $("#send").setAttribute("aria-label", tr(working ? "Stop" : "Send"));
+  $("#device").setAttribute("aria-label", tr($("#device").classList.contains("linked")
+    ? "Disconnect device" : "Link devices"));
+  $("#language").hidden = !signedOut && !working;
+  $("#account").hidden = signedOut || working;
+  $("#account").setAttribute("aria-label", tr("Account") + " · " + tr(account || "Sign in"));
+  $("#file").setAttribute("aria-label", tr("Remove attachment") + (file ? " " + file.name : ""));
   $("#file").hidden = !file;
   $("#file").textContent = file ? file.name + "   ×" : "";
   $("#busy").hidden = !working;
@@ -364,19 +463,19 @@ function paint() {
     $("#welcome").hidden = false;
     log.hidden = true;
   }
-  $("#account").textContent = connected ? account || "Sign in" : "Starting…";
+  $("#account").textContent = tr(offline ? "Offline" : connected ? account || "Sign in" : "Starting…");
   $("#device").disabled = working && !$("#device").classList.contains("linked");
-  $("#state").textContent = connected
+  $("#state").textContent = tr(offline ? "Disconnected" : connected
     ? fixture
       ? "Local test provider"
       : signedOut
         ? "Independent client · Android"
         : "Codex · On device"
-    : "Starting Codex…";
+    : "Starting Codex…");
   $("#status").classList.toggle("connected", connected);
   $("#projectCaption").hidden = !project || !id || signedOut;
   $("#projectCaption bdi").textContent = project;
-  $("#workspace bdi").textContent = project || "Open project";
+  $("#workspace bdi").textContent = project || tr("Open project");
   $("#projectHint").hidden = !project || signedOut;
   $("#access").classList.toggle("active", Boolean(project));
   $("#access").disabled = $("#workspace").disabled = working;
@@ -386,7 +485,7 @@ function paint() {
   $("#model").disabled = !active || working;
   $("#new").disabled = $("#menu").disabled = $("#account").disabled = working;
   $("#title").textContent = id
-    ? entries.find((x) => x.id === id)?.title || "Conversation"
+    ? entries.find((x) => x.id === id)?.title || tr("Conversation")
     : "Codex Studio";
 }
 function reset() {
@@ -404,11 +503,11 @@ function reset() {
 }
 const modelName = (m) => m.name.replace(/^(GPT-[\d.]+)-/i, "$1 ");
 const effort = (x) =>
-  x === "xhigh"
+  tr(x === "xhigh"
     ? "Extra High"
     : x
       ? x[0].toUpperCase() + x.slice(1)
-      : "Default";
+      : "Default");
 function remember() {
   localStorage.setItem(
     "choice",
@@ -438,14 +537,14 @@ function tune() {
     fast ? "active" : "",
   );
   speed.disabled = !active.fast;
-  speed.setAttribute("aria-label", "Fast mode");
+  speed.setAttribute("aria-label", tr("Fast mode"));
   speed.setAttribute("aria-pressed", String(fast));
   const reset = button(
     "",
     () => choose(models.find((m) => m.active) || models[0]),
     "reset",
   );
-  reset.setAttribute("aria-label", "Reset to defaults");
+  reset.setAttribute("aria-label", tr("Reset to defaults"));
   const center = create("div"),
     value = create("strong", "", effort(level));
   center.append(value, create("small", "", modelName(active)));
@@ -456,7 +555,7 @@ function tune() {
   );
   const levels = active.levels.filter((x) => !extra.includes(x));
   if (extra.includes(level) && levels.length)
-    item("Return to slider", () => {
+    item(tr("Return to slider"), () => {
       level = levels.at(-1);
       remember();
       tune();
@@ -471,7 +570,7 @@ function tune() {
     range.max = String(levels.length - 1);
     range.step = "1";
     range.value = String(Math.max(0, levels.indexOf(level)));
-    range.setAttribute("aria-label", "Reasoning effort");
+    range.setAttribute("aria-label", tr("Reasoning effort"));
     inner.append(create("b"));
     levels.forEach((v, i) => {
       const dot = create("i");
@@ -502,14 +601,14 @@ function tune() {
       "p",
       "caption",
       !active.fast
-        ? "Standard speed"
+        ? tr("Standard speed")
         : fast
-          ? "Fast mode · increased usage"
-          : "Standard speed · tap the bolt for Fast",
+          ? tr("Fast mode · increased usage")
+          : tr("Standard speed · tap the bolt for Fast"),
     ),
   );
   if (extra.length) {
-    content.append(create("h3", "", "Additional modes"));
+    content.append(create("h3", "", tr("Additional modes")));
     extra.forEach((x) =>
       item(
         effort(x),
@@ -523,7 +622,7 @@ function tune() {
       ),
     );
   }
-  content.append(create("h3", "", "Models"));
+  content.append(create("h3", "", tr("Models")));
   models.forEach((m) =>
     item(
       modelName(m),
@@ -563,13 +662,13 @@ function render(el, text) {
         shell: "sh",
       }[type] || (/^[a-z0-9]{1,10}$/.test(type) ? type : "txt");
     const tools = create("div", "tools");
-    tools.append(
-      button(
-        "Save " + ext,
-        () => post("export", { filename: "snippet." + ext, text: match[2] }),
-        "save",
-      ),
+    const save = button(
+      tr("Save") + " " + ext,
+      () => post("export", { filename: "snippet." + ext, text: match[2] }),
+      "save",
     );
+    save.dataset.save = ext;
+    tools.append(save);
     el.append(pre, tools);
     last = match.index + match[0].length;
   }
@@ -649,7 +748,6 @@ $("#linkLogin").onclick = $("#device").onclick = () => window.StudioSession.open
   mark: linked => {
     const control = $("#device");
     control.classList.toggle("linked",linked);
-    control.setAttribute("aria-label",linked?"Disconnect device":"Link devices");
     control.replaceChildren(icon(linked?"unlink":"qr"));
     paint();
   },
@@ -667,6 +765,7 @@ window.receive = ({ event, data }) => {
     case "ready":
       fixture = data.test;
       connected = true;
+      offline = false;
       notice("");
       break;
     case "account":
@@ -751,6 +850,7 @@ window.receive = ({ event, data }) => {
     case "offline":
       if (account) window.StudioSession.stop();
       connected = false;
+      offline = true;
       finish(data);
       break;
     case "done":
@@ -759,10 +859,6 @@ window.receive = ({ event, data }) => {
       break;
   }
   paint();
-  if (event === "offline") {
-    $("#state").textContent = "Disconnected";
-    $("#account").textContent = "Offline";
-  }
 };
 input.oninput = () => {
   resize();
@@ -794,5 +890,5 @@ document.querySelectorAll("[data-prompt]").forEach(
       input.focus();
     }),
 );
-paint();
+applyLanguage();
 post("start");

@@ -1,5 +1,6 @@
 // Shared by the Android WebView and Windows renderer. Peers have no RPC access.
 (() => {
+  const { t } = window.StudioI18n;
   const ui = () => window.StudioLinkUI;
   const make = (tag, text, cls) => {
     const e = document.createElement(tag);
@@ -8,7 +9,7 @@
     return e;
   };
   const button = (text, fn, cls) => {
-    const b = make("button", text, cls);
+    const b = make("button", t(text), cls);
     b.type = "button";
     b.onclick = fn;
     return b;
@@ -21,8 +22,8 @@
       const dialog = make("dialog", "", "studio-pair-modal");
       const video = make("video");
       video.muted = video.playsInline = true;
-      const title = make("h2", source === "camera" ? "Scan QR code" : "Choose a QR image");
-      const hint = make("p", "Only scan a code you just created in Codex Studio on a device you control.");
+      const title = make("h2", t(source === "camera" ? "Scan QR code" : "Choose a QR image"));
+      const hint = make("p", t("Only scan a code you just created in Codex Studio on a device you control."));
       const surface = make("canvas");
       const ctx = surface.getContext("2d", {willReadFrequently:true});
       const picker = make("input");
@@ -114,8 +115,8 @@
         resolve(ok);
       }
       row.append(button("Decline", () => finish(false)), button("Send message", () => finish(true), "pair-primary"));
-      dialog.append(make("h2","Message from linked device"), prompt,
-        make("p", "Send this prompt to the current chat? It uses your account, model and current project permissions."), row);
+      dialog.append(make("h2",t("Message from linked device")), prompt,
+        make("p", t("Send this prompt to the current chat? It uses your account, model and current project permissions.")), row);
       requestDialog = dialog;
       document.body.append(dialog);
       dialog.oncancel = e => {e.preventDefault(); finish(false);};

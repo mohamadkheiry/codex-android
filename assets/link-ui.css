@@ -51,7 +51,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 8px 4px 20px;
+  padding-block: 8px 4px;
+  padding-inline: 20px 8px;
 }
 #cslink-title {
   font-size: 18px;
@@ -122,7 +123,7 @@
 }
 #cslink-dialog .cslink-choice {
   justify-content: start;
-  text-align: left;
+  text-align: start;
   min-height: 54px;
   margin-bottom: 8px;
 }
@@ -191,6 +192,8 @@
   image-rendering: pixelated;
 }
 #cslink-pin {
+  direction: ltr;
+  unicode-bidi: isolate;
   background: var(--cslink-tint);
   padding: 14px 0 14px .16em;
   text-align: center;
@@ -268,6 +271,13 @@
   flex: none;
   width: 48px;
   border-radius: 50%;
+}
+html[dir="rtl"] #cslink-log [data-role="user"] {
+  margin-left: 0;
+  margin-right: auto;
+}
+html[dir="rtl"] #cslink-dialog {
+  line-height: 1.75;
 }
 @media (hover: hover) and (pointer: fine) {
   #cslink-dialog button:hover:not(:disabled) {

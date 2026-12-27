@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="link-ui.css" />
     <link rel="stylesheet" href="session-link.css" />
+    <script defer src="i18n.js"></script>
+    <script defer src="strings.js"></script>
     <script defer src="qr-lib.js"></script>
     <script defer src="link-ui.js"></script>
     <script defer src="session-link.js"></script>
@@ -29,6 +31,7 @@
           <i data-icon="folder"></i><bdi></bdi>
         </small>
       </div>
+      <button id="language" data-icon="globe" aria-label="Language" aria-haspopup="dialog"><span lang="en">English</span></button>
       <button id="account" hidden>Starting…</button>
       <button id="device" data-icon="qr" aria-label="Link devices" hidden></button>
       <button id="new" data-icon="new" aria-label="New chat" hidden></button>
@@ -51,32 +54,32 @@
         </small>
       </section>
       <div id="log" role="log" aria-label="Messages" hidden></div>
-      <div id="busy" hidden><span class="pulse"></span>Working…</div>
+      <div id="busy" hidden><span class="pulse"></span><span>Working…</span></div>
     </main>
     <section id="suggestions" hidden>
       <button
         data-icon="code"
         data-prompt="Write a small, self-contained script that "
       >
-        Write code
+        <span>Write code</span>
       </button>
       <button
         data-icon="bug"
         data-prompt="Review this code for bugs and suggest a focused fix.&#10;"
       >
-        Find a bug
+        <span>Find a bug</span>
       </button>
       <button
         data-icon="file"
         data-prompt="Explain this file step by step.&#10;"
       >
-        Explain a file
+        <span>Explain a file</span>
       </button>
     </section>
     <footer>
       <section id="onboarding">
         <button id="login" disabled>Continue with ChatGPT</button>
-        <button id="linkLogin" data-icon="qr">Link another device</button>
+        <button id="linkLogin" data-icon="qr"><span>Link another device</span></button>
         <button id="apikey" disabled>Use an API key</button>
       </section>
       <aside id="notice" role="status" hidden>
@@ -114,10 +117,10 @@
         <span class="pulse"></span><span id="state">Starting Codex…</span>
       </div>
     </footer>
-    <dialog id="sheet">
+    <dialog id="sheet" aria-labelledby="sheetTitle">
       <div class="handle"></div>
       <div class="sheet-header">
-        <strong></strong><button aria-label="Close" data-icon="close"></button>
+        <strong id="sheetTitle"></strong><button aria-label="Close" data-icon="close"></button>
       </div>
       <div id="content"></div>
     </dialog>

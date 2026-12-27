@@ -28,6 +28,8 @@ public final class Studio extends Activity {
   private final ExecutorService io = Executors.newSingleThreadExecutor();
   private String saveText;
   private AlertDialog login;
+  // Updated on the same bridge queue as sign-in and logout requests.
+  private volatile String language = "en";
   private static final String SITE = "https://studio.invalid/";
   private static final int OPEN = 31, SAVE = 32, PROJECT = 33;
 
@@ -110,6 +112,8 @@ public final class Studio extends Activity {
               mime = "text/html";
               break;
             case "app.js":
+            case "i18n.js":
+            case "strings.js":
             case "qr-lib.js":
             case "session-link.js":
             case "link-ui.js":
@@ -150,6 +154,9 @@ public final class Studio extends Activity {
         try {
           JSONObject msg = new JSONObject(raw);
           switch (msg.getString("cmd")) {
+            case "language":
+              language = msg.optString("lang", "en");
+              break;
             case "pair":
               JSONObject response;
               try {
@@ -208,14 +215,17 @@ public final class Studio extends Activity {
               runOnUiThread(Studio.this::keyDialog);
               break;
             case "logout":
-              runOnUiThread(
-                  ()
-                      -> new AlertDialog.Builder(Studio.this)
-                             .setTitle("Sign out of Codex?")
-                             .setMessage("Your local chats will stay on this device.")
-                             .setNegativeButton("Cancel", null)
-                             .setPositiveButton("Sign out", (d, which) -> engine.signOut())
-                             .show());
+              runOnUiThread(() -> showDialog(new AlertDialog.Builder(Studio.this)
+                  .setTitle(label("Sign out of Codex?", "از کدکس خارج می‌شوید؟", "هل تريد تسجيل الخروج من Codex؟", "Codex’ten çıkış yapılsın mı?", "Bei Codex abmelden?", "Se déconnecter de Codex ?"))
+                  .setMessage(label("Your local chats will stay on this device.",
+                    "گفت‌وگوهای محلی شما روی این دستگاه باقی می‌مانند.",
+                    "ستبقى محادثاتك المحلية على هذا الجهاز.",
+                    "Yerel sohbetlerin bu cihazda kalır.",
+                    "Deine lokalen Chats bleiben auf diesem Gerät.",
+                    "Vos discussions locales resteront sur cet appareil."))
+                  .setNegativeButton(label("Cancel", "لغو", "إلغاء", "İptal", "Abbrechen", "Annuler"), null)
+                  .setPositiveButton(label("Sign out", "خروج از حساب", "تسجيل الخروج", "Çıkış yap", "Abmelden", "Se déconnecter"), (d, which) -> engine.signOut())
+                  .create(), false));
               break;
             default:
               engine.command(msg);
@@ -241,25 +251,50 @@ public final class Studio extends Activity {
     emit("error", reason);
   }
 
-  private void protect(AlertDialog d) {
-    d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  private String label(String en, String fa, String ar, String tr, String de, String fr) {
+    switch (language) {
+      case "fa": return fa;
+      case "ar": return ar;
+      case "tr": return tr;
+      case "de": return de;
+      case "fr": return fr;
+      default: return en;
+    }
+  }
+  private void showDialog(AlertDialog d, boolean sensitive) {
+    Window window = d.getWindow();
+    if (sensitive) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    View decor = window.getDecorView();
+    boolean rtl = "fa".equals(language) || "ar".equals(language);
+    decor.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+    decor.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
     d.show();
   }
   private void keyDialog() {
     EditText key = new EditText(this);
-    key.setHint("API key");
+    key.setHint(label("API key", "کلید API", "مفتاح API", "API anahtarı", "API-Schlüssel", "Clé API"));
+    key.setTextDirection(View.TEXT_DIRECTION_LTR);
     key.setSingleLine(true);
     key.setInputType(android.text.InputType.TYPE_CLASS_TEXT
         | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
     key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
     AlertDialog d =
         new AlertDialog.Builder(this)
-            .setTitle("Use an OpenAI API key")
-            .setMessage(
-                "API usage is billed separately. The CLI saves the key in this app’s private storage.")
+            .setTitle(label("Use an OpenAI API key",
+                    "استفاده از کلید API شرکت OpenAI",
+                    "استخدام مفتاح OpenAI API",
+                    "OpenAI API anahtarı kullan",
+                    "OpenAI-API-Schlüssel verwenden",
+                    "Utiliser une clé API OpenAI"))
+            .setMessage(label("API usage is billed separately. The CLI saves the key in this app’s private storage.",
+                    "هزینهٔ استفاده از API جداگانه محاسبه می‌شود. کلید در فضای خصوصی برنامه ذخیره می‌شود.",
+                    "تُحتسب رسوم استخدام API بشكل منفصل. يُحفظ المفتاح في مساحة التخزين الخاصة بالتطبيق.",
+                    "API kullanımı ayrıca ücretlendirilir. Anahtar bu uygulamanın özel depolama alanına kaydedilir.",
+                    "Die API-Nutzung wird separat abgerechnet. Der Schlüssel wird im privaten Speicher dieser App abgelegt.",
+                    "L’utilisation de l’API est facturée séparément. La clé est enregistrée dans le stockage privé de l’application."))
             .setView(key)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Continue",
+            .setNegativeButton(label("Cancel", "لغو", "إلغاء", "İptal", "Abbrechen", "Annuler"), null)
+            .setPositiveButton(label("Continue", "ادامه", "متابعة", "Devam et", "Weiter", "Continuer"),
                 (dialog, which) -> {
                   String k = key.getText().toString().trim();
                   key.setText("");
@@ -267,7 +302,7 @@ public final class Studio extends Activity {
                     io.execute(() -> engine.keyLogin(k));
                 })
             .create();
-    protect(d);
+    showDialog(d, true);
   }
   void deviceLogin(String code, String url) {
     runOnUiThread(() -> {
@@ -281,15 +316,25 @@ public final class Studio extends Activity {
         login.dismiss();
       login =
           new AlertDialog.Builder(this)
-              .setTitle("Sign in with ChatGPT")
-              .setMessage("Enter this code on auth.openai.com in your browser. Never share it.\n\n"
-                  + code
-                  + "\n\nReturn to Studio when you’re done. You may need to enable device code login in ChatGPT security settings.")
-              .setNegativeButton("Cancel", (d, i) -> engine.cancelLogin())
+              .setTitle(label("Sign in with ChatGPT", "ورود با ChatGPT", "تسجيل الدخول باستخدام ChatGPT", "ChatGPT ile giriş yap", "Mit ChatGPT anmelden", "Se connecter avec ChatGPT"))
+              .setMessage(label("Enter this code on auth.openai.com in your browser. Never share it.",
+                    "این کد را فقط در صفحهٔ auth.openai.com مرورگر وارد کنید و آن را به کسی ندهید.",
+                    "أدخل هذا الرمز في صفحة auth.openai.com في متصفحك. لا تشاركه مع أي شخص.",
+                    "Bu kodu tarayıcında auth.openai.com adresine gir. Kodu kimseyle paylaşma.",
+                    "Gib diesen Code im Browser auf auth.openai.com ein. Teile ihn mit niemandem.",
+                    "Saisissez ce code sur auth.openai.com dans votre navigateur. Ne le partagez avec personne.")
+                  + "\n\n\u2066" + code + "\u2069\n\n"
+                  + label("Return to Studio when you’re done. You may need to enable device code login in ChatGPT security settings.",
+                    "پس از ورود به برنامه برگردید. ممکن است لازم باشد ورود با کد دستگاه را در تنظیمات امنیتی ChatGPT فعال کنید.",
+                    "عند الانتهاء، عُد إلى Studio. قد تحتاج إلى تفعيل تسجيل الدخول برمز الجهاز في إعدادات الأمان في ChatGPT.",
+                    "İşlem tamamlandığında Studio’ya dön. ChatGPT güvenlik ayarlarından cihaz koduyla girişi etkinleştirmen gerekebilir.",
+                    "Kehre anschließend zu Studio zurück. Möglicherweise musst du die Anmeldung per Gerätecode in den ChatGPT-Sicherheitseinstellungen aktivieren.",
+                    "Revenez ensuite dans Studio. Vous devrez peut-être activer la connexion par code d’appareil dans les paramètres de sécurité de ChatGPT."))
+              .setNegativeButton(label("Cancel", "لغو", "إلغاء", "İptal", "Abbrechen", "Annuler"), (d, i) -> engine.cancelLogin())
               .setOnCancelListener(d -> engine.cancelLogin())
-              .setPositiveButton("Open browser", null)
+              .setPositiveButton(label("Open browser", "باز کردن مرورگر", "فتح المتصفح", "Tarayıcıyı aç", "Browser öffnen", "Ouvrir le navigateur"), null)
               .create();
-      protect(login);
+      showDialog(login, true);
       login.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
         try {
           startActivity(new Intent(Intent.ACTION_VIEW, u));

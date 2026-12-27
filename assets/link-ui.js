@@ -1,6 +1,7 @@
 // Shared by the desktop renderer and the app's local Android WebView.
 (() => {
   "use strict";
+  const { t } = window.StudioI18n;
   let active;
   const make = (tag, id, text) => {
     const el = document.createElement(tag);
@@ -9,7 +10,7 @@
     return el;
   };
   const button = (id, label, action) => {
-    const b = make("button", id, label);
+    const b = make("button", id, t(label));
     b.type = "button";
     b.onclick = action;
     return b;
@@ -38,7 +39,7 @@
     const head = make("div", "head");
     const title = make("strong", "title");
     const dismiss = button("close", "", () => close());
-    dismiss.setAttribute("aria-label", "Close and disconnect");
+    dismiss.setAttribute("aria-label", t("Close and disconnect"));
     dismiss.append(icon("close"));
     head.append(title, dismiss);
     const body = make("div", "body");
@@ -79,14 +80,14 @@
       pin = code = composer = null;
       phase = modal.dataset.phase = next;
       fault = alert.textContent = "";
-      title.textContent = heading;
+      title.textContent = t(heading);
       cancel.hidden = next === "linked";
-      cancel.textContent = next === "closed" ? "Close" : "Cancel";
+      cancel.textContent = t(next === "closed" ? "Close" : "Cancel");
       body.replaceChildren();
       body.scrollTop = 0;
     }
     function note(text) {
-      body.append(make("p", null, text));
+      body.append(make("p", null, t(text)));
     }
     function disclosure() {
       note("Once you confirm, the other device can see up to the last 12 visible messages in this chat. You approve each new prompt here.");
@@ -104,10 +105,11 @@
       if (!options.canHost) {
         note("Sign in first to host a chat on this device.");
       } else {
-        const chat = make("bdi", "chat", options.title || "New chat");
+        const chat = make("bdi", "chat", options.title || t("New chat"));
         body.append(chat);
-        const label = make("label", "network", "Host address");
+        const label = make("label", "network", t("Host address"));
         const select = make("select", "address");
+        select.dir = "ltr";
         for (const ip of addresses) select.append(new Option(ip, ip));
         if (!addresses.includes(address)) address = addresses[0] || "";
         select.value = address;
@@ -117,13 +119,13 @@
         body.append(label);
         if (!address && request) note("No Wi-Fi address found. Check your connection and reopen this dialog.");
       }
-      body.append(make("div", "divider", "Join from this device"));
+      body.append(make("div", "divider", t("Join from this device")));
       row("camera", "Scan QR code", () => run("camera"));
       row("image", "Open QR image", () => run("image"));
       paint();
     }
     function paint() {
-      alert.textContent = fault;
+      alert.textContent = t(fault);
       for (const b of body.querySelectorAll("button,select"))
         b.disabled = busy || (b.id === "cslink-host" && (!options.canHost || !address));
       if (composer) composer.refresh();
@@ -180,7 +182,8 @@
         const left = Math.ceil((deadline - Date.now()) / 1000);
         if (left <= 0) return disconnected("This code expired. Create a new code to try again.");
         const timer = body.querySelector("#cslink-timer");
-        timer.textContent = "Expires in " + Math.floor(left / 60) + "∶" + String(left % 60).padStart(2, "0");
+        const time = Math.floor(left / 60) + "∶" + String(left % 60).padStart(2, "0");
+        timer.textContent = t("Expires in {time}", { time });
       };
       clearInterval(clock);
       clock = setInterval(tick, 1000);
@@ -191,7 +194,7 @@
       code = qr;
       const wrap = make("div", "code");
       const image = make("img", "qr");
-      image.alt = "Device link QR code";
+      image.alt = t("Device link QR code");
       wrap.append(image);
       body.append(wrap, make("div", "timer"));
       disclosure();
@@ -222,16 +225,16 @@
       screen("linked", "Linked chat");
       const log = make("div", "log");
       log.setAttribute("role", "log");
-      log.setAttribute("aria-label", "Shared conversation");
-      const hint = make("div", "hint", "The host approves each prompt.");
+      log.setAttribute("aria-label", t("Shared conversation"));
+      const hint = make("div", "hint", t("The host approves each prompt."));
       hint.setAttribute("role", "status");
       const input = make("textarea", "input");
       input.rows = 1;
       input.dir = "auto";
-      input.placeholder = "Suggest a prompt";
+      input.placeholder = t("Suggest a prompt");
       input.setAttribute("aria-label", input.placeholder);
       const send = button("send", "", submit);
-      send.setAttribute("aria-label", "Send for approval");
+      send.setAttribute("aria-label", t("Send for approval"));
       send.append(icon("send"));
       const row = make("div", "composer");
       row.append(input, send);
@@ -255,7 +258,7 @@
         waiting = true;
         input.value = "";
         hint.dataset.role = "status";
-        hint.textContent = "Waiting for host approval…";
+        hint.textContent = t("Waiting for host approval…");
         refresh();
         try {
           await options.sendPrompt(text);
@@ -270,11 +273,11 @@
         if (role === "status" || role === "error") {
           waiting = false;
           hint.dataset.role = role;
-          hint.textContent = text || "The host approves each prompt.";
+          hint.textContent = t(text || "The host approves each prompt.");
           refresh();
           return;
         }
-        if (waiting && role === "user") hint.textContent = "Waiting for Codex…";
+        if (waiting && role === "user") hint.textContent = t("Waiting for Codex…");
         const follow = log.scrollHeight - log.clientHeight - log.scrollTop < 80;
         const entry = make("div", null, text);
         entry.dir = "auto";
