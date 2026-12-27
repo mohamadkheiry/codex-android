@@ -49,9 +49,7 @@
         <button id="workspace" hidden>
           <i data-icon="folder"></i><bdi>Open project</bdi><i data-icon="down"></i>
         </button>
-        <small id="projectHint" hidden>
-          Codex can read files in this folder. You approve each edit and command.
-        </small>
+        <small id="projectHint" hidden></small>
       </section>
       <div id="log" role="log" aria-label="Messages" hidden></div>
       <div id="busy" hidden><span class="pulse"></span><span>Working…</span></div>
@@ -107,6 +105,8 @@
             data-icon="shield"
             id="access"
             aria-label="Project and permissions"
+            aria-haspopup="dialog"
+            aria-controls="sheet"
           ></button>
           <button id="model" disabled>
             <i data-icon="zap"></i><span>Codex</span><i data-icon="down"></i>
@@ -115,6 +115,7 @@
         </div>
       </div>
       <div id="status">
+        <strong id="accessStatus" role="status" hidden></strong>
         <span class="pulse"></span><span id="state">Starting Codex…</span>
         <bdi id="appVersion" dir="ltr" hidden></bdi>
       </div>

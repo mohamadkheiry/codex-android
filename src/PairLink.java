@@ -75,6 +75,10 @@ final class PairLink implements Closeable {
     return SystemClock.elapsedRealtime();
   }
 
+  synchronized boolean isActive() {
+    return current != null;
+  }
+
   // Called on Studio's serial I/O executor. Never hold the state lock during key
   // generation, socket handshakes or network reads/writes.
   JSONObject action(JSONObject request) {

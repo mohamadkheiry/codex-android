@@ -37,6 +37,7 @@ const paths = {
   history: "M4 4v6h6M4 10a8 8 0 1 1 1 7M12 7v5l3 2",
   save: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
 };
+paths.shieldAlert = paths.shield + "M12 7.25v5M12 16v.25";
 function icon(name) {
   const ns = "http://www.w3.org/2000/svg",
     s = document.createElementNS(ns, "svg"),
@@ -62,6 +63,8 @@ let connected = false,
   offline = false,
   account = "",
   project = "",
+  fullAccess = false,
+  changingAccess = false,
   pendingReview = null,
   fixture = false,
   models = [],
@@ -86,7 +89,7 @@ $("#notice button").onclick = () => notice("");
 // Capture only the explicitly marked chrome in the local template. Names,
 // transcripts, code and drafts never take part in the language lookup.
 const labels = [
-  "h1", "#subtitle", "#projectHint", "#busy span:last-child", "#login span",
+  "h1", "#subtitle", "#busy span:last-child", "#login span",
   "#linkLogin span", "#apikey span", "#reject", "#suggestions button span",
 ].flatMap((selector) => [...document.querySelectorAll(selector)])
   .map((node) => [node, node.textContent.trim()]);
@@ -236,17 +239,91 @@ function sign() {
   }
 }
 function chooseProject() {
-  if (working || pendingReview) return;
+  if (working || pendingReview || changingAccess) return;
   closeSheet();
   post("chooseProject");
 }
+const fullAccessHint =
+  "Codex can save edits and run supported commands for this project without asking again.";
+function canChangeAccess() {
+  return Boolean(project && account && connected && !working && !pendingReview &&
+    !changingAccess && !window.StudioSession.active());
+}
+function reportAccess(full) {
+  changingAccess = false;
+  fullAccess = Boolean(project && account && connected && full === true &&
+    !window.StudioSession.active());
+}
+function requestAccess(full) {
+  if (!canChangeAccess() || full === fullAccess) return;
+  // Keep the previous selection until Android reports approval or cancellation.
+  changingAccess = true;
+  paintAccess();
+  post("projectAccess", { full });
+}
+function accessOptions() {
+  const heading = create("h3", "", tr("Folder access"));
+  heading.id = "accessHeading";
+  const group = create("div");
+  group.id = "accessOptions";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", heading.id);
+  for (const [full, id, label, description] of [
+    [false, "askEachTime", "Ask each time", "Approve each edit and command separately."],
+    [true, "fullAccess", "Full access", fullAccessHint],
+  ]) {
+    const option = button(tr(label), () => requestAccess(full), full ? "shieldAlert" : "shield");
+    option.id = id;
+    const detail = create("small", "", tr(description));
+    detail.id = id + "Detail";
+    option.setAttribute("aria-label", tr(label));
+    option.setAttribute("aria-describedby", detail.id);
+    option.querySelector("span").append(detail);
+    option.append(icon("check"));
+    group.append(option);
+  }
+  content.append(heading, group);
+  const linked = create("p", "", tr("Disconnect the linked device to change folder access."));
+  linked.id = "accessLinked";
+  content.append(linked);
+  help("Codex can read files in the selected folder and send their contents to the model. Commands run on a temporary copy.");
+  help("Full access ends if you change or disconnect the folder, sign out, or restart the app. Hosting or joining a QR chat also turns it off.");
+}
+function paintAccess() {
+  const shield = $("#access");
+  const label = tr("Project and permissions");
+  const mode = tr(fullAccess ? "Full access" : "Ask each time");
+  shield.setAttribute("aria-label", project ? label + " · " + mode : label);
+  shield.classList.toggle("active", Boolean(project));
+  if (shield.classList.contains("full") !== fullAccess) {
+    shield.classList.toggle("full", fullAccess);
+    shield.replaceChildren(icon(fullAccess ? "shieldAlert" : "shield"));
+  }
+  shield.disabled = $("#workspace").disabled = working || !connected || changingAccess;
+  const status = $("#accessStatus");
+  status.hidden = !fullAccess;
+  if (status.textContent !== (fullAccess ? mode : ""))
+    status.textContent = fullAccess ? mode : "";
+  $("#projectHint").textContent = tr(fullAccess ? fullAccessHint :
+    "Codex can read files in this folder. You approve each edit and command.");
+  if (!dialog.open || dialog.dataset.panel !== "Project and permissions") return;
+  $("#accessLinked").hidden = !window.StudioSession.active();
+  $("#accessOptions").setAttribute("aria-busy", String(changingAccess));
+  for (const [option, selected] of [[$("#askEachTime"), !fullAccess], [$("#fullAccess"), fullAccess]]) {
+    option.disabled = !canChangeAccess();
+    option.setAttribute("aria-pressed", String(selected));
+  }
+  $("#chooseProject").disabled = changingAccess;
+  if ($("#leaveProject")) $("#leaveProject").disabled = changingAccess;
+}
 function info() {
-  if (working || pendingReview) return;
+  if (working || pendingReview || changingAccess || !connected || !account) return;
   sheet("Project and permissions");
   if (project) {
     const label = create("div", "project-name");
     label.append(icon("folder"), create("bdi", "", project));
     content.append(label);
+    accessOptions();
   }
   item(tr(project ? "Change folder" : "Open project"), chooseProject, "folder").id =
     "chooseProject";
@@ -254,19 +331,14 @@ function info() {
     item(
       tr("Disconnect folder"),
       () => {
-        if (working || pendingReview) return;
+        if (working || pendingReview || changingAccess) return;
         closeSheet();
         post("leaveProject");
       },
       "close",
     ).id = "leaveProject";
-  content.append(create("h3", "", tr("Folder access")));
-  help(
-    "Codex can read files in the selected folder and send their contents to the model. You review each edit before it is saved to your project.",
-  );
-  help(
-    "Approved commands run on a temporary copy with Android tools. No Termux setup is needed. Chats stay on this device and don’t sync with desktop.",
-  );
+  else accessOptions();
+  paintAccess();
   item(
     tr("Attach a text file"),
     () => {
@@ -498,8 +570,7 @@ function paint() {
   $("#projectCaption bdi").textContent = project;
   $("#workspace bdi").textContent = project || tr("Open project");
   $("#projectHint").hidden = !project || signedOut;
-  $("#access").classList.toggle("active", Boolean(project));
-  $("#access").disabled = $("#workspace").disabled = working;
+  paintAccess();
   $("#model span").textContent = active ? modelName(active) : "Codex";
   $("#model").classList.toggle("fast", fast);
   $("#model").setAttribute("aria-label", [
@@ -797,6 +868,7 @@ window.receive = ({ event, data }) => {
       notice("");
       break;
     case "account":
+      if (!data) reportAccess(false);
       if (account && !data) {
         window.StudioSession.stop();
         decide(false);
@@ -832,6 +904,10 @@ window.receive = ({ event, data }) => {
         reset();
       }
       project = data.name;
+      reportAccess(data.full);
+      break;
+    case "projectAccess":
+      reportAccess(data?.full);
       break;
     case "activity":
       activity(data);
@@ -877,6 +953,8 @@ window.receive = ({ event, data }) => {
       break;
     case "offline":
       if (account) window.StudioSession.stop();
+      reportAccess(false);
+      if (dialog.dataset.panel === "Project and permissions") closeSheet();
       connected = false;
       offline = true;
       finish(data);

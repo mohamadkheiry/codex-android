@@ -223,7 +223,7 @@ with zipfile.ZipFile(
     for arch in arches:
         for entry in native(arch):
             apk.write(*entry)
-run(tool("zipalign"), "-f", "-p", "4", stage / "unsigned.apk", stage / "aligned.apk")
+run(tool("zipalign"), "-f", "-P", "16", "4", stage / "unsigned.apk", stage / "aligned.apk")
 apk = stage / (
     "Studio-Test.apk" if opt.fixture else "Codex-Android-" + opt.arch + ".apk"
 )
@@ -238,10 +238,29 @@ run(
     "env:STUDIO_STORE_PASS",
     "--key-pass",
     "env:STUDIO_STORE_PASS",
+    "--v1-signing-enabled", "true",
+    "--v2-signing-enabled", "true",
+    "--v3-signing-enabled", "true",
+    "--v4-signing-enabled", "false",
     "--out",
     apk,
     stage / "aligned.apk",
     secret=True,
 )
-run(tool("apksigner"), "verify", "--verbose", apk)
+# Checking only minSdk 28+ can leave the v1/v2 signatures untested. Verify each
+# scheme separately without changing the app's Android 9 minimum.
+run(tool("zipalign"), "-c", "-P", "16", "4", apk)
+for api, scheme in ((23, "v1"), (24, "v2"), (28, "v3")):
+    env = os.environ.copy()
+    env.pop("STUDIO_STORE_PASS", None)
+    result = subprocess.run(
+        [str(tool("apksigner")), "verify", "--verbose", "--min-sdk-version", str(api),
+         "--max-sdk-version", str(api), str(apk)],
+        check=True, stdout=subprocess.PIPE, text=True, env=env,
+    )
+    if not any(line.startswith("Verified using " + scheme + " scheme") and line.endswith(": true")
+               for line in result.stdout.splitlines()):
+        sys.exit("Missing expected APK signature " + scheme)
+    print("Verified APK signature", scheme)
+run(tool("apksigner"), "verify", "--print-certs", apk)
 print(apk, apk.stat().st_size)

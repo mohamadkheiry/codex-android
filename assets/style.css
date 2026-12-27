@@ -255,6 +255,19 @@ body:not(.signed-out) #language span {
   color: var(--brand);
   background: var(--ice);
 }
+#access.full,
+#accessOptions #fullAccess[aria-pressed="true"] {
+  color: var(--danger);
+  background: var(--blush);
+}
+#access.full:disabled {
+  opacity: 1;
+}
+#accessStatus {
+  color: var(--danger);
+  font-weight: 650;
+  margin-inline-end: 0.25rem;
+}
 html[dir="rtl"] #menu svg,
 html[dir="rtl"] #login i {
   transform: scaleX(-1);
@@ -857,6 +870,42 @@ pre {
   color: var(--soft);
   font-size: 0.875rem;
   font-weight: 610;
+}
+#accessOptions {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+#accessOptions button {
+  text-align: start;
+  padding: 0.75rem;
+  border: 1px solid var(--edge);
+  gap: 0.75rem;
+  font-weight: 600;
+}
+#accessOptions button[aria-pressed="true"] {
+  background: var(--ice);
+  color: var(--brand);
+  border-color: transparent;
+}
+#accessOptions button span {
+  flex: 1;
+  min-width: 0;
+}
+#accessOptions button small {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--body);
+  line-height: 1.5;
+  font-weight: 400;
+  margin-top: 0.2rem;
+}
+#accessOptions button svg:last-child {
+  width: 18px;
+  stroke-width: 2.4;
+}
+#accessOptions button[aria-pressed="false"] svg:last-child {
+  visibility: hidden;
 }
 .project-name,
 .review-project {

@@ -8,13 +8,15 @@ An independent Android client with the Codex CLI bundled in the APK. The app sta
 
 [Android releases](https://github.com/mohamadkheiry/codex-android/releases) · [Desktop releases](https://github.com/mohamadkheiry/codex/releases) · [QR pairing guide](LINK-DEVICES.md)
 
-**[Android APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Windows installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Local web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+**[Phone APK · ARM64](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.apk)** · [Same APK in a ZIP](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.zip) · [x64 APK · x86-64 devices and emulators only](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-x64.apk)
 
-Release notes · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
+[Windows installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Local web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+
+Release notes · [Android 0.7.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.7.0) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ## Install
 
-1. Download the ARM64 APK (`Codex-Android-arm64.apk`) on a compatible 64-bit Android phone. Android 9 or later and a current Android System WebView are required. The x64 build is intended for x86-64 devices and emulators.
+1. Download the ARM64 APK (`Codex-Studio-0.7.0-arm64.apk`) on a compatible 64-bit Android phone. Android 9 or later and a current Android System WebView are required. If the APK download fails, extract the APK from the ZIP.
 2. Install the APK and open **Codex Studio**. Android may ask for permission to install from your download source. Check the release and checksum before installing.
 3. Choose **Continue with ChatGPT**. Enter the displayed code only on the official sign-in page and come back to Studio. Device code login must be available for your account. Alternatively, use an OpenAI API key with separate billing.
 
@@ -26,7 +28,7 @@ Choose English, Persian, Arabic, Turkish, German or French on the sign-in screen
 
 ## [Link a chat to a second device](LINK-DEVICES.md)
 
-**Studio 0.5.0 + Android 0.6.0** · Internet mode requires both apps to be built with the [same relay](https://github.com/mohamadkheiry/codex/tree/main/studio/relay). The older downloads above support local pairing only.
+**The public Android APK supports pairing on the same local network only. It has no private relay configured.** Internet mode requires both apps to be built with the [same relay](https://github.com/mohamadkheiry/codex/tree/main/studio/relay).
 
 1. For separate networks, choose **Internet** on the host. For a direct connection, use the same private Wi-Fi and choose **Local network**. Keep Studio open and the host awake. The host needs a working Codex account or a configured model provider. A guest can join without signing in.
 2. On the host, open a chat. Choose **Link devices** on desktop or tap the QR icon on Android. Check the chat and network adapter. Select **Log in on another device**.
@@ -53,12 +55,16 @@ The QR scanner runs locally. Camera access is optional and is requested when you
 
 1. Choose **Open project**, select the project folder in the Android picker and tap **Use this folder**. Use only a trusted folder whose text you are comfortable sending to the model.
 2. Try the [sample project](sample). Ask Codex to fix the addition bug in `calc.py` and run `python test_calc.py`. The unmodified example intentionally fails its assertion.
-3. Review the proposed change. Choose **Apply edit** to update the original file, **Create file** for a new file or **Run command** to execute one command. **Decline** rejects the request. Tap a command row to see its output.
+3. By default, review each edit and command before approving it. Choose **Apply edit** to update the original file, **Create file** for a new file or **Run command** to execute one command. **Decline** rejects the request. Tap a command row to see its output.
 4. Use the shield button to switch projects or **Disconnect folder** to revoke access.
 
-The CLI can list, read, create and edit project files using app-server tools. Review the diff before approving each write. An accepted edit updates the selected document directly. If its content changed during review, the app requests a fresh read. Each write is verified with a read back. Error recovery is best effort because Android document providers differ. Keep backups. Binary files, individual UTF-8 files above 256 KiB, common secret files and some generated directories are excluded. Exclusions cannot detect all secrets.
+Android 0.7.0 (build 8) includes **Full access**. After choosing a folder, tap the shield to open **Project and permissions**. Switch from **Ask each time** (default) to **Full access** and confirm once in the Android dialog. Codex then creates and edits files directly in that folder and runs supported commands on temporary copies without asking again.
 
-Commands require approval and run once on a fresh copy. The result is displayed in the chat and returned to Codex. Command output and project data should be treated as untrusted. Only approved file tools write back to the real project. No raw shell, Git client, package installation, native build toolchain or unrestricted device access is provided.
+This setting stays in memory across local chats for that folder only. To turn it off, select **Ask each time**. It also resets when you select or disconnect a folder, restart the app, sign out, or start or join a QR chat. QR guests gain no extra access. No additional Android permissions are needed.
+
+The CLI can list, read, create and edit project files using app-server tools. If its content changed during review, the app requests a fresh read. Each write is verified with a read back. Error recovery is best effort because Android document providers differ. Keep backups. Binary files, individual UTF-8 files above 256 KiB, common secret files and some generated directories are excluded. Exclusions cannot detect all secrets.
+
+Each command runs once on a fresh temporary copy. The result is displayed in the chat and returned to Codex. Command output and project data should be treated as untrusted. Only file tools can change the original project. No raw shell, root access, Git client, package installation, native build toolchain or unrestricted device access is provided.
 
 | Action | Examples |
 |---|---|
@@ -125,13 +131,15 @@ This project uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for at
 
 [نسخه‌های اندروید](https://github.com/mohamadkheiry/codex-android/releases) · [نسخه‌های دسکتاپ](https://github.com/mohamadkheiry/codex/releases) · [راهنمای اتصال با QR](LINK-DEVICES.md)
 
-**[فایل APK اندروید (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [نصب‌کنندهٔ ویندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [لینوکس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [وب محلی](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+**[فایل APK گوشی‌های ARM64](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.apk)** · [همان فایل در قالب ZIP](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.zip) · [فایل APK نسخهٔ x64 فقط برای دستگاه‌ها و شبیه‌سازهای x86-64](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-x64.apk)
 
-توضیحات انتشار · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
+[نصب‌کنندهٔ ویندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [لینوکس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [وب محلی](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+
+توضیحات انتشار · [Android 0.7.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.7.0) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### نصب روی گوشی
 
-۱. برای گوشی اندرویدی با پردازندهٔ ۶۴ بیتی ARM فایل `Codex-Android-arm64.apk` را دریافت کنید. به اندروید ۹ یا جدیدتر و Android System WebView به‌روز نیاز دارید. نسخهٔ x64 برای دستگاه‌ها و شبیه‌سازهای x86-64 است.
+۱. برای گوشی اندرویدی با پردازندهٔ ۶۴ بیتی ARM فایل `Codex-Studio-0.7.0-arm64.apk` را دریافت کنید. به اندروید ۹ یا جدیدتر و Android System WebView به‌روز نیاز دارید. اگر دانلود مستقیم انجام نشد، فایل APK را از حالت فشردهٔ ZIP خارج کنید.
 
 ۲. پیش از نصب، منبع انتشار و مجموع کنترلی فایل را بررسی کنید. اندروید ممکن است اجازهٔ نصب از آن منبع را بخواهد. پس از نصب، **Codex Studio** را باز کنید.
 
@@ -145,7 +153,7 @@ This project uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for at
 
 ### [اتصال یک گفت‌وگو به دستگاه دوم](LINK-DEVICES.md)
 
-**Studio 0.5.0 + Android 0.6.0** · برای اتصال اینترنتی، هر دو برنامه باید با نشانی [یک سرور واسط](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) ساخته شوند. نسخه‌های قدیمی پیوندهای بالا فقط اتصال محلی دارند.
+**نسخهٔ عمومی اندروید فقط از اتصال دو دستگاه در یک شبکهٔ محلی پشتیبانی می‌کند. نشانی سرور خصوصی در این نسخه تنظیم نشده است.** برای اتصال اینترنتی، هر دو برنامه باید با نشانی [یک سرور واسط](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) ساخته شوند.
 
 ۱. برای اتصال از دو شبکهٔ متفاوت، روی میزبان «اینترنت» را انتخاب کنید. برای اتصال مستقیم، هر دو دستگاه را به یک وای‌فای خصوصی وصل کنید و «شبکهٔ محلی» را بزنید. برنامه را روی میزبان باز نگه دارید و اجازه ندهید دستگاه به خواب برود. میزبان باید حساب فعال کدکس یا سرویس مدل تنظیم‌شده داشته باشد. مهمان می‌تواند بدون ورود به حساب متصل شود.
 
@@ -177,15 +185,19 @@ This project uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for at
 
 ۲. درخواستتان را بنویسید. برای نمونه اگر [پوشهٔ نمونهٔ این مخزن](sample) را انتخاب کرده‌اید بنویسید «تابع جمع را در `calc.py` بررسی و اصلاح کن. سپس `python test_calc.py` را اجرا کن و نتیجه را بگو.»
 
-۳. تغییر را ببینید و **Apply edit** را بزنید تا کدکس فایل اصلی را ویرایش کند. برای ساخت فایل جدید **Create file** و برای اجرای هر فرمان **Run command** را بزنید. **Decline** درخواست را رد می‌کند. خروجی فرمان را با لمس سطر آن ببینید.
+۳. در حالت پیش‌فرض، هر تغییر و فرمان را جداگانه بررسی و تأیید می‌کنید. برای ویرایش فایل اصلی **Apply edit** را بزنید. برای ساخت فایل جدید **Create file** و برای اجرای هر فرمان **Run command** را بزنید. **Decline** درخواست را رد می‌کند. خروجی فرمان را با لمس سطر آن ببینید.
 
 ۴. از دکمهٔ سپر، پوشه را عوض کنید یا با **Disconnect folder** دسترسی را قطع کنید. گفت‌وگوهای هر پوشه جدا هستند. دکمهٔ **+** همچنان برای پیوست یک فایل و **Save** برای ذخیرهٔ دستی کد در دسترس است.
 
-آزمون نمونه عمداً قبل از اصلاح تابع جمع شکست می‌خورد. کدکس از ابزارهای سرور برنامه برای دیدن فهرست، خواندن، ایجاد و ویرایش فایل استفاده می‌کند. پیش از تأیید هر تغییر، تفاوت نسخه‌ها را ببینید. اگر محتوا در زمان بازبینی تغییر کند، برنامه خواندن دوباره را درخواست می‌کند. پس از نوشتن، محتوا دوباره خوانده و بررسی می‌شود. بازیابی در صورت خطا به سرویس اسناد اندروید بستگی دارد. نسخهٔ پشتیبان نگه دارید.
+نسخهٔ 0.7.0 اندروید (شمارهٔ ساخت ۸) گزینهٔ **دسترسی کامل** را دارد. بعد از انتخاب پوشه، روی نماد سپر بزنید تا **پروژه و دسترسی‌ها** باز شود. حالت پیش‌فرض **هر بار بپرس** را به **دسترسی کامل** تغییر دهید و یک بار در پنجرهٔ اندروید تأیید کنید. از آن پس کدکس بدون تأیید دوباره، فایل‌ها را در پوشهٔ اصلی می‌سازد و ویرایش می‌کند و فرمان‌های پشتیبانی‌شده را روی نسخه‌های موقت اجرا می‌کند.
+
+این تنظیم فقط در حافظهٔ برنامه می‌ماند و در همهٔ گفت‌وگوهای محلی همان پوشه فعال است. برای خاموش کردن آن **هر بار بپرس** را انتخاب کنید. با انتخاب پوشه یا قطع دسترسی به آن، اجرای دوبارهٔ برنامه، خروج از حساب یا شروع اتصال با QR در نقش میزبان یا مهمان، برنامه به حالت پیش‌فرض برمی‌گردد. مهمان دسترسی بیشتری نمی‌گیرد و به مجوز تازه‌ای از اندروید نیاز نیست.
+
+آزمون نمونه عمداً قبل از اصلاح تابع جمع شکست می‌خورد. کدکس از ابزارهای سرور برنامه برای دیدن فهرست، خواندن، ایجاد و ویرایش فایل استفاده می‌کند. اگر محتوا در زمان بازبینی تغییر کند، برنامه خواندن دوباره را درخواست می‌کند. پس از نوشتن، محتوا دوباره خوانده و بررسی می‌شود. بازیابی در صورت خطا به سرویس اسناد اندروید بستگی دارد. نسخهٔ پشتیبان نگه دارید.
 
 فایل‌های دودویی، متن‌های UTF-8 بزرگ‌تر از ۲۵۶ کیبی‌بایت، فایل‌های متداول اطلاعات محرمانه و بعضی پوشه‌های تولیدشده کنار گذاشته می‌شوند. این محدودیت‌ها همهٔ اطلاعات محرمانه را شناسایی نمی‌کنند.
 
-هر فرمان یک بار پس از تأیید شما روی نسخهٔ موقت تازه‌ای از فایل‌ها اجرا می‌شود. نتیجه در گفت‌وگو نمایش داده شده و برای کدکس ارسال می‌شود. داده‌های پروژه و خروجی فرمان را پیش از اعتماد به آن‌ها بررسی کنید. تغییرات اسکریپت به پوشهٔ اصلی برنمی‌گردد. فقط ابزارهای تأییدشدهٔ ویرایش فایل روی پروژهٔ اصلی می‌نویسند. اجرای آزادانهٔ شِل، کلاینت Git، نصب بسته، ابزار کامل ساخت برنامه‌های بومی یا دسترسی نامحدود به گوشی پشتیبانی نمی‌شود.
+هر فرمان یک بار روی نسخهٔ موقت تازه‌ای از فایل‌ها اجرا می‌شود. نتیجه در گفت‌وگو نمایش داده شده و برای کدکس ارسال می‌شود. داده‌های پروژه و خروجی فرمان را پیش از اعتماد به آن‌ها بررسی کنید. تغییرات اسکریپت به پوشهٔ اصلی برنمی‌گردد. فقط ابزارهای ویرایش فایل روی پروژهٔ اصلی می‌نویسند. اجرای آزادانهٔ شِل، دسترسی روت، کلاینت Git، نصب بسته، ابزار کامل ساخت برنامه‌های بومی یا دسترسی نامحدود به گوشی پشتیبانی نمی‌شود.
 
 | ابزار | مثال |
 | --- | --- |
@@ -270,13 +282,15 @@ adb -e shell am start -n dev.codexstudio.android.fixture/dev.codexstudio.android
 
 [إصدارات أندرويد](https://github.com/mohamadkheiry/codex-android/releases) · [إصدارات سطح المكتب والويب](https://github.com/mohamadkheiry/codex/releases) · [دليل الربط برمز QR](LINK-DEVICES.md)
 
-**[ملف APK لأندرويد (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [مثبّت ويندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [لينكس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [الويب المحلي](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+**[ملف APK لهواتف ARM64](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.apk)** · [الملف نفسه بصيغة ZIP](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.zip) · [ملف APK لإصدار x64 لأجهزة x86-64 ومحاكياتها فقط](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-x64.apk)
 
-ملاحظات الإصدار · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
+[مثبّت ويندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [لينكس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [الويب المحلي](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+
+ملاحظات الإصدار · [Android 0.7.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.7.0) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### التثبيت
 
-١. نزّل `Codex-Android-arm64.apk` لهاتف بمعالج ARM ‏64 بت. تحتاج إلى أندرويد 9 أو أحدث وإصدار حديث من Android System WebView. نسخة x64 مخصصة لأجهزة x86-64 ومحاكياتها.
+١. نزّل `Codex-Studio-0.7.0-arm64.apk` لهاتف بمعالج ARM ‏64 بت. تحتاج إلى أندرويد 9 أو أحدث وإصدار حديث من Android System WebView. إذا تعذّر تنزيل ملف APK مباشرة، فاستخرجه من ملف ZIP.
 
 ٢. تحقق من مصدر الإصدار والمجموع الاختباري للملف قبل التثبيت. قد يطلب أندرويد السماح بالتثبيت من مصدر التنزيل. ثبّت الحزمة وافتح **Codex Studio**.
 
@@ -290,7 +304,7 @@ adb -e shell am start -n dev.codexstudio.android.fixture/dev.codexstudio.android
 
 ### [ربط محادثة بجهاز آخر](LINK-DEVICES.md)
 
-**Studio 0.5.0 + Android 0.6.0** · يتطلب الربط عبر الإنترنت بناء التطبيقين بعنوان [الخادم الوسيط نفسه](https://github.com/mohamadkheiry/codex/tree/main/studio/relay). تدعم التنزيلات القديمة أعلاه الربط المحلي فقط.
+**يدعم إصدار أندرويد العام الاقتران على الشبكة المحلية نفسها فقط. لم يُضبط فيه أي خادم وسيط خاص.** يتطلب الربط عبر الإنترنت بناء التطبيقين بعنوان [الخادم الوسيط نفسه](https://github.com/mohamadkheiry/codex/tree/main/studio/relay).
 
 ١. عند استخدام شبكتين مختلفتين اختر «الإنترنت» على الجهاز المضيف. للربط المباشر اختر «الشبكة المحلية» واتصل بالشبكة الخاصة نفسها. أبقِ Studio مفتوحًا ولا تدع الجهاز المضيف يدخل وضع السكون. يحتاج المضيف إلى تسجيل دخول صالح في كدكس أو مزوّد نموذج مُعدّ مسبقًا. يستطيع الضيف الانضمام من دون حساب.
 
@@ -321,13 +335,17 @@ adb -e shell am start -n dev.codexstudio.android.fixture/dev.codexstudio.android
 
 ٢. جرّب [المشروع النموذجي](sample). اطلب من كدكس إصلاح خطأ الجمع في `calc.py` ثم تشغيل `python test_calc.py`. يفشل الاختبار عمدًا قبل الإصلاح.
 
-٣. راجع الفروق. اختر **Apply edit** لتحديث الملف الأصلي أو **Create file** لإنشاء ملف أو **Run command** لتنفيذ أمر واحد. اختر **Decline** للرفض. اضغط سطر الأمر لعرض المخرجات.
+٣. في الوضع الافتراضي، راجع كل تعديل وأمر قبل الموافقة عليه. اختر **Apply edit** لتحديث الملف الأصلي أو **Create file** لإنشاء ملف أو **Run command** لتنفيذ أمر واحد. اختر **Decline** للرفض. اضغط سطر الأمر لعرض المخرجات.
 
 ٤. استخدم رمز الدرع لتغيير المجلد أو **Disconnect folder** لإلغاء الإذن.
 
-تعرض أدوات خادم التطبيق الملفات وتقرأها وتنشئها وتعدّلها عبر CLI. وافق على كل كتابة بعد مراجعتها. إذا تغيّر الملف أثناء المراجعة يطلب التطبيق قراءته من جديد. بعد الكتابة يتحقق التطبيق من المحتوى بإعادة القراءة. الاسترداد عند الخطأ يعتمد على مزوّد المستندات، فاحتفظ بنسخ احتياطية. تُستبعد الملفات الثنائية وملفات UTF-8 الأكبر من ٢٥٦ كيبيبايت والملفات السرية الشائعة وبعض المجلدات المنشأة تلقائيًا. لا تكشف هذه القواعد كل الأسرار.
+يتضمن إصدار أندرويد 0.7.0 (البناء ٨) خيار **وصول كامل**. بعد اختيار المجلد، اضغط على رمز الدرع لفتح **المشروع والأذونات**. غيّر الخيار الافتراضي **اسأل في كل مرة** إلى **وصول كامل** وأكّد مرة واحدة في نافذة أندرويد. بعدها ينشئ كدكس الملفات ويعدّلها في المجلد الأصلي ويشغّل الأوامر المدعومة على نسخ مؤقتة دون طلب موافقة أخرى.
 
-يعمل كل أمر بعد موافقة واحدة على نسخة مؤقتة جديدة. تظهر النتيجة في المحادثة وتُعاد إلى كدكس. تعامل بحذر مع المخرجات وبيانات المشروع. لا تعود تغييرات البرامج النصية إلى المشروع الأصلي. لا تكتب فيه سوى أدوات الملفات التي وافقت عليها. لا تتوفر صدفة أوامر عامة أو أداة Git أو تثبيت حزم أو سلسلة بناء للتطبيقات الأصلية أو وصول غير مقيّد للجهاز.
+يبقى هذا الإعداد في الذاكرة فقط ويشمل كل المحادثات المحلية للمجلد المحدد وحده. لإيقافه، اختر **اسأل في كل مرة**. يعود التطبيق إلى الوضع الافتراضي عند اختيار مجلد أو فصله، أو إعادة تشغيل التطبيق، أو تسجيل الخروج، أو بدء محادثة عبر QR أو الانضمام إليها. لا يحصل الضيف على صلاحيات إضافية ولا يحتاج التطبيق إلى أذونات أندرويد جديدة.
+
+تعرض أدوات خادم التطبيق الملفات وتقرأها وتنشئها وتعدّلها عبر CLI. إذا تغيّر الملف أثناء المراجعة يطلب التطبيق قراءته من جديد. بعد الكتابة يتحقق التطبيق من المحتوى بإعادة القراءة. الاسترداد عند الخطأ يعتمد على مزوّد المستندات، فاحتفظ بنسخ احتياطية. تُستبعد الملفات الثنائية وملفات UTF-8 الأكبر من ٢٥٦ كيبيبايت والملفات السرية الشائعة وبعض المجلدات المنشأة تلقائيًا. لا تكشف هذه القواعد كل الأسرار.
+
+يعمل كل أمر مرة واحدة على نسخة مؤقتة جديدة. تظهر النتيجة في المحادثة وتُعاد إلى كدكس. تعامل بحذر مع المخرجات وبيانات المشروع. لا تعود تغييرات البرامج النصية إلى المشروع الأصلي. لا تكتب فيه سوى أدوات الملفات. لا تتوفر صلاحيات الجذر أو صدفة أوامر عامة أو أداة Git أو تثبيت حزم أو سلسلة بناء للتطبيقات الأصلية أو وصول غير مقيّد للجهاز.
 
 | الأداة | أمثلة |
 | --- | --- |
@@ -412,13 +430,15 @@ Bu bağımsız Android uygulaması Codex CLI’ı APK içinde sunar ve kendi öz
 
 [Android sürümleri](https://github.com/mohamadkheiry/codex-android/releases) · [Masaüstü ve web sürümleri](https://github.com/mohamadkheiry/codex/releases) · [QR ile bağlantı kılavuzu](LINK-DEVICES.md)
 
-**[Android APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Windows yükleyicisi (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Yerel web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+**[Telefon için APK · ARM64](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.apk)** · [Aynı APK’nın ZIP dosyası](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.zip) · [x64 APK · Yalnızca x86-64 cihazlar ve emülatörler](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-x64.apk)
 
-Sürüm notları · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
+[Windows yükleyicisi (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Yerel web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+
+Sürüm notları · [Android 0.7.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.7.0) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### Kurulum
 
-1. 64 bit ARM işlemcili telefon için `Codex-Android-arm64.apk` dosyasını indirin. Android 9 veya üzeri ve güncel Android System WebView gerekir. x64 sürümü x86-64 cihaz ve emülatörler içindir.
+1. 64 bit ARM işlemcili telefon için `Codex-Studio-0.7.0-arm64.apk` dosyasını indirin. Android 9 veya üzeri ve güncel Android System WebView gerekir. APK indirilemezse ZIP dosyasındaki APK’yı çıkarın.
 2. Kurulumdan önce sürümü ve dosyanın sağlama toplamını kontrol edin. Android, indirme kaynağından uygulama yüklemek için izin isteyebilir. APK’yı yükleyip **Codex Studio** uygulamasını açın.
 3. **Continue with ChatGPT** seçeneğine dokunun. Kodu yalnızca resmî oturum açma sayfasına girip Studio’ya geri dönün. Hesabınız cihaz koduyla oturum açmayı desteklemelidir. Ayrıca ayrı ücretlendirilen bir OpenAI API anahtarı kullanabilirsiniz.
 
@@ -430,7 +450,7 @@ Masaüstünde veya web’de **Ayarlar → Dil** yolunu izleyin. Android’de otu
 
 ### [Bir sohbeti başka bir cihaza bağlama](LINK-DEVICES.md)
 
-**Studio 0.5.0 + Android 0.6.0** · İnternet için iki uygulama [aynı aktarma sunucusuyla](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) derlenmelidir. Yukarıdaki eski sürümler yalnızca yerel bağlantıyı destekler.
+**Herkese açık Android sürümü yalnızca aynı yerel ağda eşleştirmeyi destekler. Bu sürümde özel bir aktarma sunucusu tanımlı değildir.** İnternet için iki uygulama [aynı aktarma sunucusuyla](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) derlenmelidir.
 
 1. Farklı ağlarda ana cihazda **İnternet** seçeneğini kullanın. Doğrudan bağlantı için aynı özel Wi-Fi ağına bağlanıp **Yerel ağ** seçeneğini seçin. Ana cihazı uyanık, Studio’yu açık tutun. Ana cihazda Codex oturumu açık veya model sağlayıcısı yapılandırılmış olmalıdır. Konuk oturum açmadan katılabilir.
 2. Ana cihazda bir sohbet açın. Masaüstünde **Link devices** seçeneğine, Android’de QR simgesine dokunun. Sohbeti ve ağ bağdaştırıcısını kontrol edin. **Log in on another device** seçeneğini seçin.
@@ -455,12 +475,16 @@ QR kodu cihazda taranır. Kamera izni isteğe bağlıdır ve tarama sırasında 
 
 1. **Open project** seçeneğine dokunun. Android belge seçicisinde proje klasörünü seçip **Use this folder** ile izin verin. Codex desteklenen dosyaları okuyup içeriklerini modele gönderebilir. Gizli bilgi içermeyen güvenilir bir klasör seçin.
 2. [Örnek projeyi](sample) deneyin. Codex’ten `calc.py` dosyasındaki toplama hatasını düzeltmesini ve `python test_calc.py` çalıştırmasını isteyin. Örnek test, düzeltmeden önce bilerek başarısız olur.
-3. Farkı inceleyin. Asıl dosyayı güncellemek için **Apply edit**, dosya oluşturmak için **Create file**, bir komutu çalıştırmak için **Run command** seçin. **Decline** isteği reddeder. Çıktıyı görmek için komut satırına dokunun.
+3. Varsayılan modda her değişikliği ve komutu ayrı ayrı inceleyip onaylayın. Asıl dosyayı güncellemek için **Apply edit**, dosya oluşturmak için **Create file**, bir komutu çalıştırmak için **Run command** seçin. **Decline** isteği reddeder. Çıktıyı görmek için komut satırına dokunun.
 4. Kalkan düğmesiyle klasör değiştirin veya **Disconnect folder** ile erişimi kaldırın.
 
-CLI uygulama sunucusunun araçlarıyla dosyaları listeler, okur, oluşturur ve düzenler. Her yazma işlemini inceleyip onaylayın. Belge inceleme sırasında değişirse uygulama yeniden okunmasını ister. Her yazma sonrasında dosya yeniden okunarak doğrulanır. Hatalardan kurtarma Android belge sağlayıcısına bağlıdır. Yedek alın. İkili dosyalar, 256 KiB üzeri UTF-8 dosyaları, yaygın gizli bilgi dosyaları ve otomatik oluşturulan bazı dizinler dışarıda bırakılır. Bu kurallar tüm gizli bilgileri bulamaz.
+Android 0.7.0 (derleme 8) sürümünde **Tam erişim** seçeneği vardır. Klasörü seçtikten sonra kalkan simgesine dokunarak **Proje ve izinler** menüsünü açın. Varsayılan **Her seferinde sor** seçeneğini **Tam erişim** olarak değiştirin ve Android iletişim kutusunda bir kez onaylayın. Codex artık tekrar sormadan asıl klasörde dosya oluşturup düzenler ve desteklenen komutları geçici kopyalar üzerinde çalıştırır.
 
-Onaylanan komut yeni bir geçici kopyada bir kez çalışır. Sonuç sohbette gösterilir ve Codex’e iletilir. Proje verilerini ve komut çıktılarını doğrulamadan kullanmayın. Betiklerin yaptığı değişiklikler geri aktarılmaz. Yalnızca onayladığınız dosya araçları gerçek projeye yazar. Serbest kabuk erişimi, Git istemcisi, paket kurulumu, yerel derleme araç zinciri veya sınırsız cihaz erişimi yoktur.
+Bu ayar yalnızca bellekte tutulur ve sadece seçili klasörün yerel sohbetleri için geçerlidir. Kapatmak için **Her seferinde sor** seçeneğini seçin. Klasör seçtiğinizde, klasör bağlantısını kestiğinizde, uygulamayı yeniden başlattığınızda, oturumu kapattığınızda veya QR ile bir sohbet başlattığınızda ya da sohbete katıldığınızda ayar sıfırlanır. Konuklara ek erişim verilmez. Yeni Android izinleri gerekmez.
+
+CLI uygulama sunucusunun araçlarıyla dosyaları listeler, okur, oluşturur ve düzenler. Belge inceleme sırasında değişirse uygulama yeniden okunmasını ister. Her yazma sonrasında dosya yeniden okunarak doğrulanır. Hatalardan kurtarma Android belge sağlayıcısına bağlıdır. Yedek alın. İkili dosyalar, 256 KiB üzeri UTF-8 dosyaları, yaygın gizli bilgi dosyaları ve otomatik oluşturulan bazı dizinler dışarıda bırakılır. Bu kurallar tüm gizli bilgileri bulamaz.
+
+Her komut yeni bir geçici kopyada bir kez çalışır. Sonuç sohbette gösterilir ve Codex’e iletilir. Proje verilerini ve komut çıktılarını doğrulamadan kullanmayın. Betiklerin yaptığı değişiklikler geri aktarılmaz. Yalnızca dosya araçları gerçek projeye yazar. Serbest kabuk erişimi, root yetkisi, Git istemcisi, paket kurulumu, yerel derleme araç zinciri veya sınırsız cihaz erişimi yoktur.
 
 | Araç | Örnekler |
 | --- | --- |
@@ -537,13 +561,15 @@ Diese unabhängige Android-App bringt das Codex CLI in der APK mit und startet e
 
 [Android-Versionen](https://github.com/mohamadkheiry/codex-android/releases) · [Desktop- und Webversionen](https://github.com/mohamadkheiry/codex/releases) · [Anleitung zur QR-Verbindung](LINK-DEVICES.md)
 
-**[Android-APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Windows-Installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Lokale Webversion](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+**[APK für Smartphones · ARM64](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.apk)** · [Dieselbe APK als ZIP](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.zip) · [x64-APK · Nur für x86-64-Geräte und -Emulatoren](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-x64.apk)
 
-Versionshinweise · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
+[Windows-Installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Lokale Webversion](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+
+Versionshinweise · [Android 0.7.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.7.0) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### Installation
 
-1. Lade für ein 64-Bit-Smartphone mit ARM-Prozessor die Datei `Codex-Android-arm64.apk` herunter. Du brauchst Android ab Version 9 und eine aktuelle Android System WebView. Die x64-Version ist für x86-64-Geräte und entsprechende Emulatoren gedacht.
+1. Lade für ein 64-Bit-Smartphone mit ARM-Prozessor die Datei `Codex-Studio-0.7.0-arm64.apk` herunter. Du brauchst Android ab Version 9 und eine aktuelle Android System WebView. Falls der direkte Download fehlschlägt, entpacke die APK aus der ZIP-Datei.
 2. Prüfe vor der Installation die Herkunft der Version und die Prüfsumme. Android fragt eventuell nach der Berechtigung für Installationen aus dieser Quelle. Installiere die APK und öffne **Codex Studio**.
 3. Wähle **Continue with ChatGPT**. Gib den angezeigten Code nur auf der offiziellen Anmeldeseite ein und kehre zu Studio zurück. Dein Konto muss die Anmeldung per Gerätecode unterstützen. Alternativ kannst du einen OpenAI-API-Schlüssel mit separater Abrechnung verwenden.
 
@@ -555,7 +581,7 @@ Für Modellantworten brauchst du Internetzugang und ein berechtigtes Konto. Die 
 
 ### [Einen Chat mit einem zweiten Gerät verbinden](LINK-DEVICES.md)
 
-**Studio 0.5.0 + Android 0.6.0** · Für Internet müssen beide Apps mit [demselben Relay](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) gebaut sein. Die älteren Downloads oben unterstützen nur lokale Verbindungen.
+**Die öffentliche Android-Version unterstützt die Kopplung nur im selben lokalen Netzwerk. Ein privates Relay ist nicht voreingestellt.** Für Internet müssen beide Apps mit [demselben Relay](https://github.com/mohamadkheiry/codex/tree/main/studio/relay) gebaut sein.
 
 1. Wähle für verschiedene Netze auf dem Host **Internet**. Für eine direkte Verbindung nutze dasselbe private WLAN und **Lokales Netzwerk**. Lass Studio geöffnet und verhindere, dass das Hostgerät in den Ruhezustand wechselt. Der Host benötigt eine funktionierende Codex-Anmeldung oder einen eingerichteten Modellanbieter. Der Gast braucht kein Konto.
 2. Öffne auf dem Host einen Chat. Wähle auf dem Desktop **Link devices** oder tippe unter Android auf das QR-Symbol. Prüfe den Chatnamen und den Netzwerkadapter und wähle **Log in on another device**.
@@ -580,12 +606,16 @@ Der QR-Scanner arbeitet lokal. Die Kameraberechtigung ist optional und wird beim
 
 1. Wähle **Open project**, öffne den Projektordner in der Android-Auswahl und bestätige mit **Use this folder**. Codex darf unterstützte Dateien lesen und ihren Text an das Modell senden. Wähle nur vertrauenswürdige Ordner ohne vertrauliche Daten.
 2. Teste das [Beispielprojekt](sample). Bitte Codex, den Additionsfehler in `calc.py` zu beheben und `python test_calc.py` auszuführen. Ohne Korrektur schlägt der Test absichtlich fehl.
-3. Prüfe den Änderungsvorschlag. **Apply edit** aktualisiert das Original, **Create file** legt eine Datei an und **Run command** erlaubt einen Befehl. **Decline** lehnt die Anfrage ab. Tippe auf die Befehlszeile, um die Ausgabe anzusehen.
+3. Standardmäßig prüfst du jede Änderung und jeden Befehl einzeln. **Apply edit** aktualisiert das Original, **Create file** legt eine Datei an und **Run command** erlaubt einen Befehl. **Decline** lehnt die Anfrage ab. Tippe auf die Befehlszeile, um die Ausgabe anzusehen.
 4. Über das Schildsymbol kannst du den Ordner wechseln oder mit **Disconnect folder** den Zugriff widerrufen.
 
-Mit den Werkzeugen des App-Servers kann das CLI Dateien auflisten, lesen, erstellen und ändern. Prüfe vor jeder Freigabe den Unterschied. Hat sich der Inhalt während der Prüfung geändert, fordert die App ein erneutes Einlesen an. Nach dem Schreiben liest sie die Datei zur Kontrolle zurück. Die Wiederherstellung im Fehlerfall hängt vom Dokumentanbieter ab. Lege Sicherungen an. Binärdateien, UTF-8-Dateien über 256 KiB, bekannte Dateien mit Zugangsdaten und einige automatisch erstellte Verzeichnisse sind ausgeschlossen. Diese Regeln können nicht alle Geheimnisse erkennen.
+Die Android-App 0.7.0 (Build 8) bietet **Vollzugriff**. Wähle einen Ordner aus und tippe auf das Schildsymbol, um **Projekt und Berechtigungen** zu öffnen. Wechsle von **Jedes Mal fragen** (Standard) zu **Vollzugriff** und bestätige einmal im Android-Dialog. Codex erstellt und bearbeitet dann Dateien direkt im Originalordner und führt unterstützte Befehle auf temporären Kopien aus, ohne erneut nachzufragen.
 
-Jeder genehmigte Befehl läuft einmal auf einer frischen Kopie. Die Ausgabe erscheint im Chat und geht an Codex zurück. Behandle Ausgaben und Projektdaten mit Vorsicht. Skriptänderungen werden nicht zurückgeschrieben. Nur freigegebene Dateiwerkzeuge ändern das echte Projekt. Es gibt keine freie Shell, keinen Git-Client, keine Paketinstallation, keine native Build-Umgebung und keinen unbeschränkten Gerätezugriff.
+Die Einstellung bleibt nur im Arbeitsspeicher und gilt für alle lokalen Chats des gewählten Ordners. Mit **Jedes Mal fragen** schaltest du sie aus. Sie wird auch zurückgesetzt, wenn du einen Ordner auswählst oder trennst, die App neu startest, dich abmeldest oder einen QR-Chat startest oder ihm beitrittst. QR-Gäste erhalten keine zusätzlichen Rechte. Die App braucht keine neuen Android-Berechtigungen.
+
+Mit den Werkzeugen des App-Servers kann das CLI Dateien auflisten, lesen, erstellen und ändern. Hat sich der Inhalt während der Prüfung geändert, fordert die App ein erneutes Einlesen an. Nach dem Schreiben liest sie die Datei zur Kontrolle zurück. Die Wiederherstellung im Fehlerfall hängt vom Dokumentanbieter ab. Lege Sicherungen an. Binärdateien, UTF-8-Dateien über 256 KiB, bekannte Dateien mit Zugangsdaten und einige automatisch erstellte Verzeichnisse sind ausgeschlossen. Diese Regeln können nicht alle Geheimnisse erkennen.
+
+Jeder Befehl läuft einmal auf einer neuen temporären Kopie. Die Ausgabe erscheint im Chat und geht an Codex zurück. Behandle Ausgaben und Projektdaten mit Vorsicht. Skriptänderungen werden nicht zurückgeschrieben. Nur die Dateiwerkzeuge ändern das Originalprojekt. Es gibt keine freie Shell, keinen Root-Zugriff, keinen Git-Client, keine Paketinstallation, keine native Build-Umgebung und keinen unbeschränkten Gerätezugriff.
 
 | Werkzeug | Beispiele |
 | --- | --- |
@@ -662,13 +692,15 @@ Cette application indépendante intègre Codex CLI dans l’APK et l’exécute 
 
 [Versions Android](https://github.com/mohamadkheiry/codex-android/releases) · [Versions pour ordinateur et Web](https://github.com/mohamadkheiry/codex/releases) · [Guide d’association par QR code](LINK-DEVICES.md)
 
-**[APK Android (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Programme d’installation Windows (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Web local](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+**[APK pour téléphone · ARM64](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.apk)** · [Même APK au format ZIP](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-arm64.zip) · [APK x64 · Appareils et émulateurs x86-64 uniquement](https://github.com/mohamadkheiry/codex-android/releases/download/v0.7.0/Codex-Studio-0.7.0-x64.apk)
 
-Notes de version · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
+[Programme d’installation Windows (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Web local](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
+
+Notes de version · [Android 0.7.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.7.0) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### Installation
 
-1. Pour un téléphone ARM 64 bits, téléchargez `Codex-Android-arm64.apk`. Android 9 ou ultérieur et une version récente d’Android System WebView sont nécessaires. La version x64 est destinée aux appareils et émulateurs x86-64.
+1. Pour un téléphone ARM 64 bits, téléchargez `Codex-Studio-0.7.0-arm64.apk`. Android 9 ou ultérieur et une version récente d’Android System WebView sont nécessaires. Si le téléchargement direct échoue, extrayez l’APK du fichier ZIP.
 2. Vérifiez la provenance de la version et la somme de contrôle avant l’installation. Android peut vous demander d’autoriser l’installation depuis la source du téléchargement. Installez l’APK et ouvrez **Codex Studio**.
 3. Choisissez **Continue with ChatGPT**. Saisissez le code affiché uniquement sur la page officielle de connexion, puis revenez dans Studio. La connexion par code d’appareil doit être accessible à votre compte. Vous pouvez aussi utiliser une clé API OpenAI, facturée séparément.
 
@@ -680,7 +712,7 @@ Sur ordinateur ou dans le navigateur, ouvrez **Paramètres → Langue**. Sur And
 
 ### [Associer une conversation à un second appareil](LINK-DEVICES.md)
 
-**Studio 0.5.0 + Android 0.6.0** · Pour Internet, les deux applications doivent être compilées avec [le même relais](https://github.com/mohamadkheiry/codex/tree/main/studio/relay). Les anciens téléchargements ci-dessus prennent uniquement en charge le réseau local.
+**La version publique pour Android permet uniquement l’appairage sur le même réseau local. Aucun relais privé n’est configuré.** Pour Internet, les deux applications doivent être compilées avec [le même relais](https://github.com/mohamadkheiry/codex/tree/main/studio/relay).
 
 1. Sur des réseaux différents, sélectionnez **Internet** sur l’hôte. Pour une liaison directe, choisissez **Réseau local** et connectez les appareils au même Wi-Fi privé. Gardez Studio ouvert et l’appareil hôte en éveil. L’hôte doit disposer d’une session Codex valide ou d’un fournisseur de modèle configuré. L’invité peut participer sans compte.
 2. Ouvrez la conversation sur l’hôte. Choisissez **Link devices** sur ordinateur ou l’icône QR sur Android. Vérifiez le nom de la conversation et l’interface réseau, puis choisissez **Log in on another device**.
@@ -705,12 +737,16 @@ Le lecteur de QR code fonctionne localement. L’autorisation d’utiliser la ca
 
 1. Choisissez **Open project**, sélectionnez le dossier du projet dans le sélecteur Android et validez **Use this folder**. Codex peut lire les fichiers pris en charge et en transmettre le texte au modèle. Sélectionnez un dossier de confiance sans données sensibles.
 2. Essayez le [projet d’exemple](sample). Demandez à Codex de corriger l’addition dans `calc.py` et d’exécuter `python test_calc.py`. Le test échoue volontairement avant la correction.
-3. Examinez les différences proposées. **Apply edit** modifie le fichier d’origine, **Create file** crée un fichier et **Run command** autorise une commande. **Decline** refuse la demande. Touchez la ligne d’une commande pour voir son résultat.
+3. Par défaut, examinez chaque modification et chaque commande avant de les approuver. **Apply edit** modifie le fichier d’origine, **Create file** crée un fichier et **Run command** autorise une commande. **Decline** refuse la demande. Touchez la ligne d’une commande pour voir son résultat.
 4. Utilisez le bouclier pour changer de dossier ou choisissez **Disconnect folder** pour retirer l’accès.
 
-La CLI utilise les outils du serveur d’application pour lister, lire, créer et modifier les fichiers. Vérifiez chaque modification avant de l’approuver. Si le contenu a changé pendant l’examen, l’application demande une nouvelle lecture. Après chaque écriture, elle relit le fichier pour vérification. La récupération en cas d’erreur dépend du fournisseur de documents Android. Gardez des sauvegardes. Les fichiers binaires, les fichiers UTF-8 de plus de 256 Kio, les fichiers courants contenant des secrets et certains dossiers générés sont exclus. Ces filtres ne détectent pas tous les secrets.
+L’option **Accès complet** est disponible dans la version Android 0.7.0 (build 8). Après avoir choisi le dossier, touchez le bouclier pour ouvrir **Projet et autorisations**. Passez de **Toujours demander** (par défaut) à **Accès complet** et confirmez une fois dans la boîte de dialogue Android. Codex crée et modifie alors les fichiers directement dans le dossier d’origine et exécute les commandes prises en charge sur des copies temporaires sans redemander votre accord.
 
-Chaque commande approuvée s’exécute une seule fois sur une nouvelle copie temporaire. Le résultat apparaît dans la conversation et revient à Codex. Traitez les données du projet et les sorties des commandes avec prudence. Les modifications des scripts ne sont pas répercutées sur le projet d’origine. Seuls les outils de fichiers approuvés peuvent y écrire. L’application ne propose ni accès libre au shell ou à l’appareil, ni client Git, gestionnaire de paquets ou chaîne de compilation native.
+Ce réglage reste en mémoire uniquement pour les conversations locales du dossier sélectionné. Pour le désactiver, choisissez **Toujours demander**. Il se réinitialise si vous sélectionnez ou détachez un dossier, relancez l’application, vous déconnectez ou lancez une connexion par QR en tant qu’hôte ou invité. Les invités n’obtiennent aucun accès supplémentaire. Aucune nouvelle autorisation Android n’est requise.
+
+La CLI utilise les outils du serveur d’application pour lister, lire, créer et modifier les fichiers. Si le contenu a changé pendant l’examen, l’application demande une nouvelle lecture. Après chaque écriture, elle relit le fichier pour vérification. La récupération en cas d’erreur dépend du fournisseur de documents Android. Gardez des sauvegardes. Les fichiers binaires, les fichiers UTF-8 de plus de 256 Kio, les fichiers courants contenant des secrets et certains dossiers générés sont exclus. Ces filtres ne détectent pas tous les secrets.
+
+Chaque commande s’exécute une seule fois sur une nouvelle copie temporaire. Le résultat apparaît dans la conversation et revient à Codex. Traitez les données du projet et les sorties des commandes avec prudence. Les modifications des scripts ne sont pas répercutées sur le projet d’origine. Seuls les outils de gestion des fichiers peuvent y écrire. L’application ne propose ni accès root, ni accès libre au shell ou à l’appareil, ni client Git, gestionnaire de paquets ou chaîne de compilation native.
 
 | Outil | Exemples |
 | --- | --- |

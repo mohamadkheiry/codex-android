@@ -16,6 +16,9 @@ final class Engine implements Closeable {
   private final File home, plain;
   private File project;
   private volatile ProjectTree tree;
+  // Worker-owned, never persisted or taken from a model, chat or pairing request.
+  private ProjectTree fullAccess;
+  private long accessRevision;
   private final SharedPreferences preferences;
   private final ProjectTools tools;
   private final ExecutorService toolWorker = Executors.newSingleThreadExecutor();
@@ -44,6 +47,41 @@ final class Engine implements Closeable {
   boolean canSwitch() {
     return !busy && !closed && ready && connected;
   }
+  private void resetAccess() {
+    accessRevision++;
+    fullAccess = null;
+    tools.requireReview();
+  }
+  private void reportAccess() {
+    ui.emit("projectAccess", obj("full", tree != null && fullAccess == tree));
+  }
+  void pairingStarted() {
+    queue(() -> {
+      resetAccess();
+      reportAccess();
+    });
+  }
+  private void requestAccess(boolean full) {
+    final ProjectTree folder = tree;
+    if (!full || folder == null || ui.isPairing()) {
+      resetAccess();
+      reportAccess();
+      return;
+    }
+    if (!canSwitch() || fullAccess == folder) {
+      reportAccess();
+      return;
+    }
+    final long request = ++accessRevision;
+    ui.confirmProjectAccess(folder.name, allowed -> queue(() -> {
+      // The picker, sign-out or a new connection can invalidate an open dialog.
+      if (request != accessRevision) return;
+      accessRevision++;
+      if (allowed && tree == folder && canSwitch() && !ui.isPairing())
+        fullAccess = folder;
+      reportAccess();
+    }));
+  }
   private void release(Uri uri) {
     try {
       ui.getContentResolver().releasePersistableUriPermission(uri, ACCESS);
@@ -60,6 +98,7 @@ final class Engine implements Closeable {
     }
     ProjectTree previous = tree;
     boolean changed = !dir.equals(project);
+    resetAccess();
     project = dir;
     tree = next;
     if (changed) {
@@ -68,7 +107,7 @@ final class Engine implements Closeable {
       loaded.clear();
       if (previous != null) release(previous.uri);
     }
-    ui.emit("project", obj("name", next == null ? "" : next.name, "changed", changed));
+    ui.emit("project", obj("name", next == null ? "" : next.name, "changed", changed, "full", false));
   }
   void selectTree(Uri uri, int flags) {
     queue(() -> {
@@ -304,6 +343,8 @@ final class Engine implements Closeable {
   }
 
   private void refresh() throws Exception {
+    resetAccess();
+    reportAccess();
     JSONObject acc = call("account/read", obj("refreshToken", false)).optJSONObject("account");
     connected = fixture || acc != null;
     ui.emit("account",
@@ -447,7 +488,7 @@ final class Engine implements Closeable {
     selected = id;
     turn = "";
     stopping = false;
-    tools.startTurn();
+    tools.startTurn(tree == fullAccess && !ui.isPairing() ? fullAccess : null);
     busy = true;
     JSONObject params = obj("threadId", id, "model", model.getString("id"), "environments",
         new JSONArray(), "input",
@@ -465,6 +506,7 @@ final class Engine implements Closeable {
       if (busy)
         turn = response.getJSONObject("turn").getString("id");
     } catch (Exception e) {
+      tools.cancel();
       busy = false;
       throw e;
     }
@@ -498,6 +540,9 @@ final class Engine implements Closeable {
     }
     queue(() -> {
       switch (msg.getString("cmd")) {
+        case "projectAccess":
+          requestAccess(Boolean.TRUE.equals(msg.opt("full")));
+          break;
         case "leaveProject":
           if (canSwitch()) {
             disconnect();
@@ -555,6 +600,8 @@ final class Engine implements Closeable {
     if (fixture)
       return;
     queue(() -> {
+      resetAccess();
+      reportAccess();
       call("account/logout", obj());
       refresh();
     });

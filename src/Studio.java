@@ -212,7 +212,11 @@ public final class Studio extends Activity {
             case "pair":
               JSONObject response;
               try {
-                response = link.action(msg.getJSONObject("body"));
+                JSONObject body = msg.getJSONObject("body");
+                String action = body.optString("action");
+                if ("host".equals(action) || "join".equals(action))
+                  engine.pairingStarted();
+                response = link.action(body);
               } catch (Exception e) {
                 link.close();
                 response = Engine.obj("phase", "closed", "error", "Could not connect to this device.");
@@ -322,6 +326,38 @@ public final class Studio extends Activity {
     decor.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
     d.show();
   }
+  boolean isPairing() {
+    return link.isActive();
+  }
+
+  void confirmProjectAccess(String name, java.util.function.Consumer<Boolean> answer) {
+    runOnUiThread(() -> {
+      if (isFinishing() || isDestroyed() || !engine.canSwitch() || isPairing()) {
+        answer.accept(false);
+        return;
+      }
+      String folder = name.replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", " ");
+      String warning = label(
+          "Codex can create and edit files in this folder and run supported commands on a copy without asking again. Only enable this for a trusted project. Turn it off with the shield.",
+          "کدکس می‌تواند بدون تأیید دوباره در این پوشه فایل بسازد و ویرایش کند و دستورهای پشتیبانی‌شده را روی یک کپی اجرا کند. فقط برای پروژهٔ مطمئن فعال کنید. از منوی سپر می‌توانید آن را خاموش کنید.",
+          "يمكن لكودكس إنشاء الملفات وتعديلها في هذا المجلد وتشغيل الأوامر المدعومة على نسخة دون طلب تأكيد آخر. فعّل هذا الخيار لمشروع موثوق فقط. يمكنك إيقافه من قائمة الدرع.",
+          "Codex tekrar sormadan bu klasörde dosya oluşturabilir, düzenleyebilir ve desteklenen komutları bir kopyada çalıştırabilir. Yalnızca güvendiğiniz projeler için açın. Kalkan menüsünden kapatabilirsiniz.",
+          "Codex kann in diesem Ordner ohne Rückfrage Dateien erstellen und ändern und unterstützte Befehle in einer Kopie ausführen. Nur für vertrauenswürdige Projekte aktivieren. Über das Schild kannst du den Zugriff widerrufen.",
+          "Codex pourra créer et modifier les fichiers de ce dossier et exécuter les commandes prises en charge sur une copie sans redemander votre accord. Réservez ce mode aux projets de confiance. Désactivez-le via le bouclier.");
+      AlertDialog dialog = new AlertDialog.Builder(this)
+          .setTitle(label("Allow full access?", "دسترسی کامل فعال شود؟", "السماح بالوصول الكامل؟",
+              "Tam erişime izin verilsin mi?", "Vollzugriff erlauben?", "Autoriser l’accès complet ?"))
+          .setMessage("\u2068" + folder + "\u2069\n\n" + warning)
+          .setNegativeButton(label("Cancel", "لغو", "إلغاء", "İptal", "Abbrechen", "Annuler"),
+              (d, which) -> answer.accept(false))
+          .setPositiveButton(label("Enable", "فعال‌سازی", "تفعيل", "Etkinleştir", "Aktivieren", "Activer"),
+              (d, which) -> answer.accept(true))
+          .setOnCancelListener(d -> answer.accept(false))
+          .create();
+      showDialog(dialog, true);
+    });
+  }
+
   private void keyDialog() {
     EditText key = new EditText(this);
     key.setHint(label("API key", "کلید API", "مفتاح API", "API anahtarı", "API-Schlüssel", "Clé API"));
