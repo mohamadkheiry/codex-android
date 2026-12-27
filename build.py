@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse, os, shutil, subprocess, hashlib, tarfile, zipfile, sys, json, base64
 from urllib.request import urlopen
+from xml.etree import ElementTree
 
 root = Path(__file__).resolve().parent
 os.chdir(root)
@@ -134,6 +135,22 @@ if opt.fixture:
         'package="dev.codexstudio.android"', 'package="dev.codexstudio.android.fixture"'
     ).replace('android:label="Codex Studio"', 'android:label="Studio Test"')
 (stage / "AndroidManifest.xml").write_text(manifest, encoding="utf-8")
+arches = list(packages) if opt.arch == "universal" else [opt.arch]
+cli_versions = {lock[packages[arch][1]]["codex"]["Version"] for arch in arches}
+if len(cli_versions) != 1:
+    sys.exit("A universal APK requires the same Codex CLI version on all architectures.")
+version_name = ElementTree.fromstring(manifest).attrib[
+    "{http://schemas.android.com/apk/res/android}versionName"
+]
+build_info = stage / "StudioBuild.java"
+build_info.write_text(
+    "package dev.codexstudio.android;\n"
+    "final class StudioBuild {\n"
+    f"  static final String VERSION = {json.dumps(version_name)};\n"
+    f"  static final String CLI_VERSION = {json.dumps(cli_versions.pop())};\n"
+    "}\n",
+    encoding="utf-8",
+)
 run(tool("aapt2"), "compile", "--dir", "res", "-o", stage / "res.zip")
 run(
     tool("aapt2"),
@@ -162,6 +179,7 @@ run(
     platform,
     "-d",
     classes,
+    build_info,
     *sorted(Path("src").rglob("*.java")),
 )
 run(
@@ -181,7 +199,7 @@ with zipfile.ZipFile(
     apk.writestr("assets/runner.html", runtime)
     for doc in ("LICENSE", "NOTICE", "MICROPYTHON-LICENSE.txt"):
         apk.write(doc, "assets/" + doc)
-    for arch in packages if opt.arch == "universal" else [opt.arch]:
+    for arch in arches:
         for entry in native(arch):
             apk.write(*entry)
 run(tool("zipalign"), "-f", "-p", "4", stage / "unsigned.apk", stage / "aligned.apk")

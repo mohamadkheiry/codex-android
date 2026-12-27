@@ -8,9 +8,9 @@ An independent Android client with the Codex CLI bundled in the APK. The app sta
 
 [Android releases](https://github.com/mohamadkheiry/codex-android/releases) · [Desktop releases](https://github.com/mohamadkheiry/codex/releases) · [QR pairing guide](LINK-DEVICES.md)
 
-**[Android APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.0/Codex-Android-arm64.apk)** · [Windows installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-0.3.0-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Linux-0.3.0-x64.zip) · [Local web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Web-0.3.0.zip)
+**[Android APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Windows installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Local web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
 
-Release notes · [Android 0.4.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.0) · [Studio 0.3.0](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.0)
+Release notes · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ## Install
 
@@ -123,9 +123,9 @@ This project uses the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for at
 
 [نسخه‌های اندروید](https://github.com/mohamadkheiry/codex-android/releases) · [نسخه‌های دسکتاپ](https://github.com/mohamadkheiry/codex/releases) · [راهنمای اتصال با QR](LINK-DEVICES.md)
 
-**[فایل APK اندروید (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.0/Codex-Android-arm64.apk)** · [نصب‌کنندهٔ ویندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-0.3.0-Setup-x64.exe) · [لینوکس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Linux-0.3.0-x64.zip) · [وب محلی](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Web-0.3.0.zip)
+**[فایل APK اندروید (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [نصب‌کنندهٔ ویندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [لینوکس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [وب محلی](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
 
-توضیحات انتشار · [Android 0.4.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.0) · [Studio 0.3.0](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.0)
+توضیحات انتشار · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### نصب روی گوشی
 
@@ -266,9 +266,9 @@ adb -e shell am start -n dev.codexstudio.android.fixture/dev.codexstudio.android
 
 [إصدارات أندرويد](https://github.com/mohamadkheiry/codex-android/releases) · [إصدارات سطح المكتب والويب](https://github.com/mohamadkheiry/codex/releases) · [دليل الربط برمز QR](LINK-DEVICES.md)
 
-**[ملف APK لأندرويد (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.0/Codex-Android-arm64.apk)** · [مثبّت ويندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-0.3.0-Setup-x64.exe) · [لينكس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Linux-0.3.0-x64.zip) · [الويب المحلي](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Web-0.3.0.zip)
+**[ملف APK لأندرويد (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [مثبّت ويندوز x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [لينكس x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [الويب المحلي](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
 
-ملاحظات الإصدار · [Android 0.4.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.0) · [Studio 0.3.0](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.0)
+ملاحظات الإصدار · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### التثبيت
 
@@ -406,9 +406,9 @@ Bu bağımsız Android uygulaması Codex CLI’ı APK içinde sunar ve kendi öz
 
 [Android sürümleri](https://github.com/mohamadkheiry/codex-android/releases) · [Masaüstü ve web sürümleri](https://github.com/mohamadkheiry/codex/releases) · [QR ile bağlantı kılavuzu](LINK-DEVICES.md)
 
-**[Android APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.0/Codex-Android-arm64.apk)** · [Windows yükleyicisi (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-0.3.0-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Linux-0.3.0-x64.zip) · [Yerel web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Web-0.3.0.zip)
+**[Android APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Windows yükleyicisi (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Yerel web](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
 
-Sürüm notları · [Android 0.4.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.0) · [Studio 0.3.0](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.0)
+Sürüm notları · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### Kurulum
 
@@ -529,9 +529,9 @@ Diese unabhängige Android-App bringt das Codex CLI in der APK mit und startet e
 
 [Android-Versionen](https://github.com/mohamadkheiry/codex-android/releases) · [Desktop- und Webversionen](https://github.com/mohamadkheiry/codex/releases) · [Anleitung zur QR-Verbindung](LINK-DEVICES.md)
 
-**[Android-APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.0/Codex-Android-arm64.apk)** · [Windows-Installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-0.3.0-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Linux-0.3.0-x64.zip) · [Lokale Webversion](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Web-0.3.0.zip)
+**[Android-APK (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Windows-Installer (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Lokale Webversion](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
 
-Versionshinweise · [Android 0.4.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.0) · [Studio 0.3.0](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.0)
+Versionshinweise · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### Installation
 
@@ -652,9 +652,9 @@ Cette application indépendante intègre Codex CLI dans l’APK et l’exécute 
 
 [Versions Android](https://github.com/mohamadkheiry/codex-android/releases) · [Versions pour ordinateur et Web](https://github.com/mohamadkheiry/codex/releases) · [Guide d’association par QR code](LINK-DEVICES.md)
 
-**[APK Android (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.0/Codex-Android-arm64.apk)** · [Programme d’installation Windows (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-0.3.0-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Linux-0.3.0-x64.zip) · [Web local](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.0/Codex-Studio-Web-0.3.0.zip)
+**[APK Android (ARM64)](https://github.com/mohamadkheiry/codex-android/releases/download/v0.4.1/Codex-Android-arm64.apk)** · [Programme d’installation Windows (x64)](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-0.3.1-Setup-x64.exe) · [Linux x64](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Linux-0.3.1-x64.zip) · [Web local](https://github.com/mohamadkheiry/codex/releases/download/studio-v0.3.1/Codex-Studio-Web-0.3.1.zip)
 
-Notes de version · [Android 0.4.0](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.0) · [Studio 0.3.0](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.0)
+Notes de version · [Android 0.4.1](https://github.com/mohamadkheiry/codex-android/releases/tag/v0.4.1) · [Studio 0.3.1](https://github.com/mohamadkheiry/codex/releases/tag/studio-v0.3.1)
 
 ### Installation
 

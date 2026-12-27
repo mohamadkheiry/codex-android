@@ -51,6 +51,7 @@ const dialog = $("#sheet"),
   input = $("#input"),
   log = $("#log");
 let connected = false,
+  build = null,
   offline = false,
   account = "",
   project = "",
@@ -213,9 +214,14 @@ function sign() {
       post("key");
     });
   }
-  help(
-    "Independent Android client · 0.4.0\nCodex CLI 0.180.0 runs on this device. Model requests require internet.",
-  );
+  if (build) {
+    const description = tr(
+      "Independent Android client · {version}\nCodex CLI {cli} runs on this device. Model requests require internet.",
+    );
+    content.append(create("p", "", description.replace(
+      /\{(version|cli)\}/g, (_, key) => "\u2066" + build[key] + "\u2069",
+    )));
+  }
 }
 function chooseProject() {
   if (working || pendingReview) return;
@@ -759,6 +765,11 @@ $("#linkLogin").onclick = $("#device").onclick = () => window.StudioSession.open
 });
 window.receive = ({ event, data }) => {
   switch (event) {
+    case "build":
+      build = data;
+      $("#appVersion").textContent = "v" + build.version;
+      $("#appVersion").hidden = false;
+      return;
     case "pair":
       pairRequests.get(data.seq)?.(data.result);
       return;

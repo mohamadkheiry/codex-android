@@ -1,6 +1,6 @@
 // Run from the Android source root with CHROME_BIN and playwright-core.
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
@@ -13,6 +13,10 @@ const browser = await chromium.launch({
 const out = resolve(process.env.SHOTS || "build/language-check");
 await mkdir(out, { recursive: true });
 const langs = ["en", "fa", "ar", "tr", "de", "fr"];
+const manifest = await readFile("AndroidManifest.xml", "utf8");
+const version = manifest.match(/android:versionName="([^"]+)"/)[1];
+const lock = JSON.parse(await readFile("native.lock.json", "utf8"));
+const cli = lock.aarch64.codex.Version;
 const p = await browser.newPage({
   isMobile: true,
   hasTouch: true,
@@ -41,7 +45,12 @@ const selectLang = async (lang, signedIn = false) => {
   );
   if (lang === "fa" && !signedIn) await shot("picker");
   await tap('[data-lang="' + lang + '"]');
-  if (signedIn) await tap(".sheet-header button");
+  if (signedIn) {
+    const about = await p.locator("#content p").last().innerText();
+    assert.ok(about.includes(version) && about.includes(cli));
+    assert.doesNotMatch(about, /\{(version|cli)\}/);
+    await tap(".sheet-header button");
+  }
   assert.equal(await p.locator("html").getAttribute("lang"), lang);
   assert.equal(
     await p.locator("html").getAttribute("dir"),
@@ -94,6 +103,10 @@ try {
   const localTitles = new Set(),
     linkTitles = new Set();
   for (const lang of langs) {
+    await event("build", { version, cli });
+    const label = p.locator("#appVersion");
+    assert.ok(await label.isVisible());
+    assert.equal(await label.textContent(), "v" + version);
     await event("ready", { test: false });
     await event("account", "");
     await selectLang(lang);
@@ -111,6 +124,7 @@ try {
   }
   assert.equal(localTitles.size, 6);
   assert.equal(linkTitles.size, 6);
+  await event("build", { version, cli });
   await event("ready", { test: true });
   await event("account", "ChatGPT");
   await event("models", [
