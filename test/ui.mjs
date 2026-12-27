@@ -100,6 +100,13 @@ try {
   assert.equal((await last()).cmd, "stop");
   await event("error", "test failure");
   assert.equal(await page.inputValue("#input"), "test failure");
+  assert.equal(await page.locator("article.user").count(), 0);
+  await tap("#send");
+  assert.equal(await page.locator("article.user").count(), 1);
+  await event("assistant", { id: "retry", text: "ok" });
+  await event("done", "");
+  assert.equal(await page.locator("article.user").count(), 1);
+  assert.equal(await page.inputValue("#input"), "");
   await event("history", [{ id: "abc", title: "A saved chat" }]);
   await tap("#menu");
   await page.getByText("A saved chat").tap();

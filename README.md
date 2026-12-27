@@ -60,7 +60,7 @@ adb -e install -r build/x64-fixture/Studio-Test.apk
 adb -e shell am start -n dev.codexstudio.android.fixture/dev.codexstudio.android.Studio
 ```
 
-Send two messages. Check the Persian response, code export, model slider and history. After testing, run `adb -e reverse --remove tcp:48261` and stop the local provider. For the browser-level UI tests, install `playwright-core`, set `CHROME_BIN` to a local Chromium executable and run `node test/ui.mjs`.
+Send two messages. Check the Persian response, code export and model slider. Force-stop the fixture, launch it again, select the saved chat and verify both turns are present. Send a third message in the same chat and confirm the provider reports the selected effort and service tier. After testing, run `adb -e reverse --remove tcp:48261` and stop the local provider. For the browser-level UI tests, install `playwright-core`, set `CHROME_BIN` to a local Chromium executable and run `node test/ui.mjs`.
 
 ## Contributing
 

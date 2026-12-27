@@ -57,6 +57,7 @@ let connected = false,
   working = false;
 let draft = "",
   lastFile = null,
+  pendingMessage = null,
   replied = false;
 function notice(message) {
   $("#notice span").textContent = message;
@@ -434,7 +435,7 @@ function send() {
   working = true;
   replied = false;
   notice("");
-  append("user", draft + (file ? "\n📎 " + file.name : ""));
+  pendingMessage = append("user", draft + (file ? "\n📎 " + file.name : ""));
   input.value = "";
   file = null;
   resize();
@@ -443,12 +444,14 @@ function send() {
   post("send", { id, text, model: active.id, level, fast });
 }
 function finish(reason) {
-  if (reason && working && !replied && !input.value) {
+  if (reason && working && !replied && !input.value && !file) {
+    pendingMessage?.remove();
     input.value = draft;
     file = lastFile;
     resize();
   }
   working = false;
+  pendingMessage = null;
   lastFile = null;
   draft = "";
   notice(reason);

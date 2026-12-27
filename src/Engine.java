@@ -272,7 +272,10 @@ final class Engine implements Closeable {
       return;
     JSONObject thread =
         call("thread/read", obj("threadId", id, "includeTurns", true)).getJSONObject("thread");
-    if (!project.toString().equals(thread.optString("cwd")))
+    // Only IDs created here or returned by the workspace-filtered list are known.
+    // The persisted thread view can report the same Android directory under a
+    // different path. Check its identity against the requested ID.
+    if (!id.equals(thread.optString("id")))
       throw new IOException("This chat is unavailable.");
     JSONArray turns = thread.getJSONArray("turns"), messages = new JSONArray();
     for (int i = 0; i < turns.length(); i++) {
@@ -325,6 +328,8 @@ final class Engine implements Closeable {
       if (!loaded.contains(id)) {
         start.remove("environments");
         start.put("threadId", id);
+        // The user already read the transcript. Avoid loading it a second time.
+        start.put("excludeTurns", true);
         JSONObject thread = call("thread/resume", start).getJSONObject("thread");
         if (!id.equals(thread.optString("id")))
           throw new IOException("Cannot resume this chat.");
