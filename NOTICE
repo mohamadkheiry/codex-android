@@ -1,0 +1,12 @@
+OpenAI Codex
+Copyright 2025 OpenAI
+
+This project includes code derived from [Ratatui](https://github.com/ratatui/ratatui), licensed under the MIT license.
+Copyright (c) 2016-2022 Florian Dehau
+Copyright (c) 2023-2025 The Ratatui Developers
+
+Codex Studio for Android is an independent community client.
+The packaged runtime uses Codex 0.180.0 and OpenSSL 4.1.1 from Termux.
+OpenSSL is copyright The OpenSSL Project Authors and contributors.
+Codex and OpenSSL are distributed under the Apache License, Version 2.0.
+Package origins and checksums are recorded in native.lock.json.

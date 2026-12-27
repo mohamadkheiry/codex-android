@@ -1,0 +1,26 @@
+{
+  "x86_64": {
+    "codex": {
+      "Filename": "pool/main/c/codex/codex_0.180.0_x86_64.deb",
+      "SHA256": "264343543c38aab6094531b2603f24c4ac6ed36c650fad365744926dd973fc9c",
+      "Version": "0.180.0"
+    },
+    "openssl": {
+      "Filename": "pool/main/o/openssl/openssl_1:4.1.1_x86_64.deb",
+      "SHA256": "df37942cf8c626a925392607e920c1ba4e2afd6ff7a38c9b601bbce30c4e240c",
+      "Version": "1:4.1.1"
+    }
+  },
+  "aarch64": {
+    "codex": {
+      "Filename": "pool/main/c/codex/codex_0.180.0_aarch64.deb",
+      "SHA256": "60c1bb82bde444d4e8cc6ba1acc260ef70cffc6be76b83d32c3741a5907ba9c0",
+      "Version": "0.180.0"
+    },
+    "openssl": {
+      "Filename": "pool/main/o/openssl/openssl_1:4.1.1_aarch64.deb",
+      "SHA256": "7fc9cc8ce4e8212cabb70d782dbfdebffab1a42a5f9aee15b706be19e51a5368",
+      "Version": "1:4.1.1"
+    }
+  }
+}

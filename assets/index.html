@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#171717" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Codex Studio</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <button id="menu" aria-label="Chat history" data-icon="panel"></button>
+      <strong id="title" dir="auto">Codex Studio</strong>
+      <button id="account">Starting…</button>
+      <button id="new" data-icon="new" aria-label="New chat"></button>
+    </header>
+    <main>
+      <section id="welcome">
+        <svg class="logo" viewBox="0 0 52 46" aria-hidden="true">
+          <path d="M15 39C1 39-2 22 10 17C13 0 37 0 41 17C54 21 51 39 38 39Z" />
+          <path d="m18 19 5 5-5 5M28 29h7" />
+        </svg>
+        <h1>What should we build?</h1>
+        <p id="subtitle">
+          Write code, review files and save your work directly on your phone.
+        </p>
+        <button id="workspace" class="muted">
+          <i data-icon="phone"></i> On this device <i data-icon="down"></i>
+        </button>
+      </section>
+      <div id="log" role="log" aria-label="Messages" hidden></div>
+      <div id="busy" hidden><span class="pulse"></span>Working…</div>
+    </main>
+    <section id="suggestions">
+      <button
+        data-icon="code"
+        data-prompt="Write a small, self-contained script that "
+      >
+        Write code
+      </button>
+      <button
+        data-icon="bug"
+        data-prompt="Review this code for bugs and suggest a focused fix.&#10;"
+      >
+        Find a bug
+      </button>
+      <button
+        data-icon="file"
+        data-prompt="Explain this file step by step.&#10;"
+      >
+        Explain a file
+      </button>
+    </section>
+    <footer>
+      <section id="onboarding">
+        <button id="login" disabled>Continue with ChatGPT</button>
+        <button id="apikey" disabled>Use an API key</button>
+      </section>
+      <aside id="notice" role="status" hidden>
+        <span dir="auto"></span
+        ><button aria-label="Dismiss" data-icon="close"></button>
+      </aside>
+      <div id="composer">
+        <button id="file" hidden></button>
+        <textarea
+          dir="auto"
+          id="input"
+          rows="2"
+          placeholder="Ask Codex anything"
+          maxlength="28000"
+          aria-label="Message Codex"
+        ></textarea>
+        <div class="row">
+          <button
+            data-icon="plus"
+            id="attach"
+            aria-label="Attach a text file"
+          ></button>
+          <button
+            data-icon="shield"
+            id="access"
+            aria-label="File permissions"
+          ></button>
+          <button id="model" disabled>
+            <span>Codex</span><i data-icon="down"></i>
+          </button>
+          <button id="send" data-icon="up" aria-label="Send" disabled></button>
+        </div>
+      </div>
+      <div id="status">
+        <span class="pulse"></span><span id="state">Starting Codex…</span>
+      </div>
+    </footer>
+    <dialog id="sheet">
+      <div class="handle"></div>
+      <div class="sheet-header">
+        <strong></strong><button aria-label="Close" data-icon="close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>

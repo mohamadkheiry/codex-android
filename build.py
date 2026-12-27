@@ -1,0 +1,176 @@
+"""Build a signed APK with Android SDK command line tools and the pinned Codex CLI."""
+
+from pathlib import Path
+import argparse, os, shutil, subprocess, hashlib, tarfile, zipfile, sys, json
+from urllib.request import urlopen
+
+root = Path(__file__).resolve().parent
+os.chdir(root)
+args = argparse.ArgumentParser()
+args.add_argument("--arch", choices=["arm64", "x64", "universal"], default="arm64")
+args.add_argument(
+    "--fixture",
+    action="store_true",
+    help="Isolated emulator test build with a loopback-only fake provider",
+)
+opt = args.parse_args()
+windows = os.name == "nt"
+sdk = Path(os.environ["ANDROID_HOME"])
+bt = sdk / "build-tools" / "35.0.0"
+platform = sdk / "platforms" / "android-35" / "android.jar"
+stage = root / "build" / (opt.arch + ("-fixture" if opt.fixture else ""))
+stage.mkdir(parents=True, exist_ok=True)
+keys = Path(os.environ["STUDIO_KEYSTORE"]).resolve()
+if not keys.is_file() or not os.environ.get("STUDIO_STORE_PASS"):
+    sys.exit("Set STUDIO_KEYSTORE and STUDIO_STORE_PASS first.")
+packages = {"arm64": ("arm64-v8a", "aarch64"), "x64": ("x86_64", "x86_64")}
+lock = json.loads(Path("native.lock.json").read_text(encoding="utf-8"))
+
+
+def run(*argv, secret=False, **kwargs):
+    env = os.environ.copy()
+    if not secret:
+        env.pop("STUDIO_STORE_PASS", None)
+    subprocess.run([str(x) for x in argv], check=True, env=env, **kwargs)
+
+
+def tool(name):
+    return bt / (
+        name + ((".bat" if name in ("d8", "apksigner") else ".exe") if windows else "")
+    )
+
+
+def extract(package, wanted):
+    cache = Path(
+        os.environ.get("CODEX_DEB_DIR", root / "build" / "downloads")
+    ).resolve()
+    cache.mkdir(parents=True, exist_ok=True)
+    name = Path(package["Filename"]).name.replace(":", "_")
+    path = cache / name
+    if not path.exists():
+        with (
+            urlopen(
+                "https://packages.termux.dev/apt/termux-main/" + package["Filename"],
+                timeout=120,
+            ) as src,
+            path.with_suffix(".tmp").open("wb") as out,
+        ):
+            shutil.copyfileobj(src, out)
+        path.with_suffix(".tmp").replace(path)
+    with path.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != package["SHA256"]:
+            sys.exit("Unexpected native package checksum: " + name)
+    target = root / "build" / "native" / package["SHA256"]
+    target.mkdir(parents=True, exist_ok=True)
+    if not all((target / k).is_file() for k in wanted.values()):
+        with path.open("rb") as f:
+            if f.read(8) != b"!<arch>\n":
+                raise ValueError(name)
+            while True:
+                header = f.read(60)
+                if header.startswith(b"data.tar"):
+                    break
+                size = int(header[48:58].decode().strip())
+                f.seek(size + size % 2, 1)
+            with tarfile.open(fileobj=f, mode="r|*", bufsize=262144) as tar:
+                for entry in tar:
+                    key = entry.name.split("files/usr/")[-1]
+                    if not entry.isfile() or key not in wanted:
+                        continue
+                    dest = target / wanted[key]
+                    with dest.with_suffix(".tmp").open("wb") as stream:
+                        shutil.copyfileobj(tar.extractfile(entry), stream, 2**20)
+                    dest.with_suffix(".tmp").replace(dest)
+                    if all((target / k).is_file() for k in wanted.values()):
+                        break
+    return [target / k for k in wanted.values()]
+
+
+def native(arch):
+    abi, cpu = packages[arch]
+    libs = extract(lock[cpu]["codex"], {"bin/codex": "libcodex.so"})
+    libs += extract(
+        lock[cpu]["openssl"],
+        {"lib/libssl.so.4": "libssl4.so", "lib/libcrypto.so.4": "libcrypto4.so"},
+    )
+    for lib in libs:
+        yield lib, "lib/" + abi + "/" + lib.name
+
+
+manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
+if opt.fixture:
+    manifest = manifest.replace(
+        'package="dev.codexstudio.android"', 'package="dev.codexstudio.android.fixture"'
+    ).replace('android:label="Codex Studio"', 'android:label="Studio Test"')
+(stage / "AndroidManifest.xml").write_text(manifest, encoding="utf-8")
+run(tool("aapt2"), "compile", "--dir", "res", "-o", stage / "res.zip")
+run(
+    tool("aapt2"),
+    "link",
+    "-I",
+    platform,
+    "--manifest",
+    stage / "AndroidManifest.xml",
+    "-A",
+    "assets",
+    "-o",
+    stage / "unsigned.apk",
+    stage / "res.zip",
+)
+classes = stage / "classes"
+if classes.exists():
+    shutil.rmtree(classes)
+classes.mkdir()
+run(
+    "javac",
+    "-encoding",
+    "UTF-8",
+    "--release",
+    "11",
+    "-classpath",
+    platform,
+    "-d",
+    classes,
+    *sorted(Path("src").rglob("*.java")),
+)
+run(
+    tool("d8"),
+    "--lib",
+    platform,
+    "--min-api",
+    "28",
+    "--output",
+    stage,
+    *classes.rglob("*.class"),
+)
+with zipfile.ZipFile(
+    stage / "unsigned.apk", "a", compression=zipfile.ZIP_DEFLATED, compresslevel=1
+) as apk:
+    apk.write(stage / "classes.dex", "classes.dex")
+    for doc in ("LICENSE", "NOTICE"):
+        apk.write(doc, "assets/" + doc)
+    for arch in packages if opt.arch == "universal" else [opt.arch]:
+        for entry in native(arch):
+            apk.write(*entry)
+run(tool("zipalign"), "-f", "-p", "4", stage / "unsigned.apk", stage / "aligned.apk")
+apk = stage / (
+    "Studio-Test.apk" if opt.fixture else "Codex-Android-" + opt.arch + ".apk"
+)
+run(
+    tool("apksigner"),
+    "sign",
+    "--ks",
+    keys,
+    "--ks-key-alias",
+    "studio",
+    "--ks-pass",
+    "env:STUDIO_STORE_PASS",
+    "--key-pass",
+    "env:STUDIO_STORE_PASS",
+    "--out",
+    apk,
+    stage / "aligned.apk",
+    secret=True,
+)
+run(tool("apksigner"), "verify", "--verbose", apk)
+print(apk, apk.stat().st_size)
